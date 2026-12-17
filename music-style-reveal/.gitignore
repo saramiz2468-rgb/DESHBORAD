@@ -1,0 +1,6 @@
+render/*
+!render/.gitkeep
+.hyperframes/
+renders/
+assets/audio/music.wav
+assets/audio/sfx.wav

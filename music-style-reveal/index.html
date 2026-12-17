@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="he" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>MUSIC STYLE — New Brand Reveal</title>
+    <script src="src/vendor/gsap.min.js"></script>
+    <link rel="stylesheet" href="src/styles/fonts.css" />
+    <link rel="stylesheet" href="src/styles/main.css" />
+    <link rel="stylesheet" href="src/styles/shots.css" />
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="37" data-fps="30" data-width="1920" data-height="1080">
+      <div id="world" class="full" data-layout-allow-overlap data-layout-allow-overflow></div>
+      <div id="overlay" class="full" data-layout-allow-overlap data-layout-allow-overflow></div>
+      <div id="flash" class="full"></div>
+      <div id="grain" class="full"></div>
+      <div id="vig" class="full"></div>
+      <audio id="soundtrack" src="assets/audio/soundtrack.wav" data-start="0" data-duration="37" data-track-index="10" data-volume="1"></audio>
+    </div>
+    <script src="src/components/core.js"></script>
+    <script src="src/components/Transitions.js"></script>
+    <script src="src/components/RibbonText.js"></script>
+    <script src="src/components/KineticTypography.js"></script>
+    <script src="src/components/LogoReveal.js"></script>
+    <script src="src/scenes/Shot01.js"></script>
+    <script src="src/scenes/Shot02.js"></script>
+    <script src="src/scenes/Shot03.js"></script>
+    <script src="src/scenes/Shot04.js"></script>
+    <script src="src/scenes/Shot05.js"></script>
+    <script src="src/main.js"></script>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = MS.timeline;
+    </script>
+  </body>
+</html>

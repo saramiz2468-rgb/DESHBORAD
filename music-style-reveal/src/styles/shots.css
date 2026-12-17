@@ -1,0 +1,66 @@
+#world, #overlay { overflow: hidden; }
+#overlay { z-index: 50; pointer-events: none; }
+
+/* ---------- Shot 01 ---------- */
+.s1-pulse { position: absolute; left: 960px; top: 540px; width: 1500px; height: 4px; background: linear-gradient(90deg, transparent, #167bff 30%, #dff0ff 50%, #167bff 70%, transparent); box-shadow: 0 0 40px 6px rgba(22, 123, 255, 0.8); }
+.s1-inv { background: linear-gradient(180deg, #ffffff 0%, #e7eaee 100%); opacity: 0; }
+.s1-stage { perspective: 1100px; perspective-origin: 50% 50%; overflow: hidden; }
+.s1-cam { transform-style: preserve-3d; }
+.s1-scrim { background: radial-gradient(ellipse 70% 45% at 50% 50%, rgba(3, 3, 3, 0.92) 0%, rgba(3, 3, 3, 0.55) 60%, rgba(3, 3, 3, 0) 100%); opacity: 0; }
+.s1-bluebar { position: absolute; left: 960px; top: 650px; width: 1100px; height: 3px; background: linear-gradient(90deg, transparent, #167bff 25%, #ffffff 50%, #c9a45c 75%, transparent); box-shadow: 0 0 30px 4px rgba(22, 123, 255, 0.7); opacity: 0; }
+
+/* ---------- Shot 02 ---------- */
+.s2-light { background: radial-gradient(ellipse 80% 70% at 50% 45%, #ffffff 0%, #e9ecef 70%, #cfd4d9 100%); overflow: hidden; perspective: 1600px; }
+.s2-label { position: absolute; left: -200px; top: 405px; width: 2320px; height: 270px; transform-style: preserve-3d; z-index: 5; }
+.s2-label-in { position: absolute; inset: 0; background: linear-gradient(180deg, #2a2f36 0%, #050505 18%, #030303 82%, #1d2127 100%); overflow: hidden;
+  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.45), inset 0 3px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 0 rgba(201, 164, 92, 0.7); }
+.s2-label-tx { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; direction: rtl; font-family: var(--he); font-weight: 900; font-size: 200px; line-height: 270px;
+  background-image: linear-gradient(100deg, #9aa3ad 0%, #ffffff 30%, #c5cbd2 45%, #ffffff 52%, #8f98a2 70%, #ffffff 100%); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.s2-label-edge { position: absolute; left: 0; top: 0; width: 500px; height: 100%; background: linear-gradient(100deg, transparent, rgba(22, 123, 255, 0.35), transparent); mix-blend-mode: screen; }
+
+/* ---------- Shot 03 ---------- */
+.s3-bg { background: radial-gradient(ellipse 60% 55% at 50% 46%, #0a1124 0%, #04060c 55%, #030303 100%); }
+.s3-cam { transform-origin: 960px 520px; }
+.s3-logo { position: absolute; left: 960px; top: 500px; width: 1500px; height: 523px; margin: -262px 0 0 -750px; overflow: hidden;
+  background: url(../../assets/logos/old-logo.png) center / 100% 100% no-repeat;
+  -webkit-mask-image: radial-gradient(ellipse 52% 56% at 50% 50%, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 52% 56% at 50% 50%, #000 70%, transparent 100%); }
+.s3-sweep { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.22) 50%, transparent 58%); background-size: 300% 100%; mix-blend-mode: screen; }
+.s3-floor { position: absolute; left: 160px; top: 760px; width: 1600px; height: 2px; background: linear-gradient(90deg, transparent, rgba(197, 203, 210, 0.5), transparent); }
+.s3-stamp { position: absolute; left: 1300px; top: 790px; padding: 22px 54px; opacity: 0; --sh: -40%;
+  border: 6px solid transparent; border-image: linear-gradient(135deg, #ffffff, #7d858e 40%, #ffffff 55%, #5d646c) 1;
+  background: rgba(3, 3, 3, 0.55); box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6); }
+.s3-stamp-tx { font-family: var(--en); font-weight: 900; font-size: 120px; line-height: 1; letter-spacing: 0.02em; white-space: nowrap;
+  background: linear-gradient(100deg, #8f98a2 0%, #ffffff 20%, #c5cbd2 40%, #ffffff calc(var(--sh) + 0%), #6c757f 70%, #e9edf1 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.s3-stamp-rule { position: absolute; left: 54px; right: 54px; height: 3px; background: linear-gradient(90deg, #c5cbd2, #ffffff, #c5cbd2); }
+.s3-stamp-rule.t { top: 8px; } .s3-stamp-rule.b { bottom: 8px; }
+
+/* ---------- Shot 04 ---------- */
+.s4 { z-index: 2; }
+.s4-he { perspective: 1100px; overflow: hidden; z-index: 3; }
+.s4-he > .xt { transform-style: preserve-3d; }
+.s4-black { background: #030303; opacity: 0; z-index: 30; }
+.rw-old .tx { background-image: linear-gradient(180deg, #ffffff 0%, #dfe3e7 40%, #8f98a2 50%, #ffffff 70%, #c5cbd2 100%); }
+
+/* ---------- Shot 05 ---------- */
+.s5 { background: #030303; }
+.s5-far { position: absolute; left: 960px; top: 560px; width: 1400px; height: 700px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(22, 123, 255, 0.55) 0%, rgba(22, 123, 255, 0.18) 30%, rgba(22, 123, 255, 0) 70%); }
+.s5-rays { background: conic-gradient(from 180deg at 50% 52%, transparent 0deg, rgba(22, 123, 255, 0.18) 20deg, transparent 40deg, rgba(255, 255, 255, 0.1) 90deg, transparent 110deg, rgba(201, 164, 92, 0.14) 160deg, transparent 185deg, rgba(22, 123, 255, 0.16) 250deg, transparent 280deg, rgba(255, 255, 255, 0.08) 320deg, transparent 350deg); opacity: 0; mix-blend-mode: screen; }
+.s5-bokeh { opacity: 0; }
+.bk { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(22, 123, 255, 0.9), rgba(22, 123, 255, 0) 70%); }
+.bk.g { background: radial-gradient(circle, rgba(201, 164, 92, 0.9), rgba(201, 164, 92, 0) 70%); }
+.s5-he { position: absolute; left: 960px; top: 540px; white-space: nowrap; direction: rtl; font-family: var(--he); font-weight: 900; font-size: 150px; line-height: 1;
+  background: linear-gradient(180deg, #ffffff 0%, #e9edf1 45%, #9aa3ad 52%, #ffffff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 30px rgba(22, 123, 255, 0.6)); opacity: 0; }
+.s5-view { perspective: 1800px; perspective-origin: 50% 48%; overflow: hidden; }
+.s5-cam { position: absolute; left: 960px; top: 520px; width: 0; height: 0; transform-style: preserve-3d; }
+.s5-refl { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; perspective: 1800px; perspective-origin: 50% 48%; opacity: 0;
+}
+.s5-refl-in { position: absolute; left: 960px; top: 520px; width: 0; height: 0; transform-style: preserve-3d; }
+.s5-refl-art { position: absolute; left: -371px; top: 390px; width: 742px; height: 780px; background: url(../../assets/logos/ms-logo-official.png) center / contain no-repeat; transform: scaleY(-1); transform-origin: 50% 50%; filter: blur(2px);
+  -webkit-mask-image: linear-gradient(0deg, rgba(0,0,0,0.9) 0%, transparent 40%); mask-image: linear-gradient(0deg, rgba(0,0,0,0.9) 0%, transparent 40%); }
+.s5-horizon { position: absolute; left: 960px; top: 935px; width: 1700px; height: 2px; opacity: 0;
+  background: linear-gradient(90deg, transparent, #167bff 22%, #ffffff 50%, #c9a45c 78%, transparent); box-shadow: 0 0 40px 6px rgba(22, 123, 255, 0.55); }
+/* explicit stacking for Shot 01 layers (3D layers otherwise composite out of DOM order) */
+.s1-pulse { z-index: 6; } .s1 .tun-view { z-index: 1; } .s1-inv { z-index: 2; } .s1 .s1-stage { z-index: 3; } .s1-scrim { z-index: 4; } .s1-stage + .s1-scrim + .s1-stage { z-index: 5; } .s1-bluebar { z-index: 6; }
+.s4-scrim { z-index: 2; opacity: 0; background: radial-gradient(ellipse 60% 40% at 50% 50%, rgba(3, 3, 3, 0.85), rgba(3, 3, 3, 0.4) 70%, rgba(3, 3, 3, 0) 100%); }
