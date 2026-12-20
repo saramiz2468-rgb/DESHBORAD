@@ -2776,7 +2776,7 @@ const F = {
   },
   status() {
     const g = this.google();
-    return KITCHEN_IDS.every((k) => g.forms[k]) ? "forms" : "demo";
+    return g.sheet_id && g.drive_ok ? "drive" : KITCHEN_IDS.every((k) => g.forms[k]) ? "forms" : "demo";
   },
   unseen() {
     return Store.list("survey").filter((s) => s.comment && s.status === "\u05D7\u05D3\u05E9").length;
@@ -2913,7 +2913,7 @@ function allCodesHTML() {
 function fGoogle() {
   const g = F.google(), st = F.status(), lg = (g.log || []).slice(0, 10);
   const row = (l, v) => '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px"><span class="sub">'.concat(l, '</span><b style="text-align:left;word-break:break-all">').concat(v, "</b></div>");
-  return '<div class="card" style="padding:6px 14px">\n    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><b style="font-size:17px">\u05DE\u05E6\u05D1 \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8</b>'.concat(st === "forms" ? pill("\u05E1\u05E7\u05E8\u05D9\u05DD \u05DE\u05D5\u05D2\u05D3\u05E8\u05D9\u05DD \xB7 \u05D9\u05D9\u05D1\u05D5\u05D0 \u05DE\u05E7\u05D5\u05D1\u05E5", C.green) : pill("DEMO \u2013 \u05DC\u05D0 \u05DE\u05D7\u05D5\u05D1\u05E8", C.yellow), "</div>\n    ").concat(row("\u05E1\u05E7\u05E8\u05D9\u05DD \u05E9\u05D4\u05D5\u05D2\u05D3\u05E8\u05D5", KITCHEN_IDS.filter((k) => g.forms[k]).length + " \u05DE\u05EA\u05D5\u05DA 5")).concat(row("\u05D9\u05D9\u05D1\u05D5\u05D0 \u05D0\u05D7\u05E8\u05D5\u05DF", g.last_sync_at ? fdt(g.last_sync_at) : "\u2014")).concat(row("\u05DE\u05E6\u05D1", esc(g.sync_status || "\u2014"))).concat(row("\u05E9\u05D2\u05D9\u05D0\u05D4 \u05D0\u05D7\u05E8\u05D5\u05E0\u05D4", g.last_error ? '<span style="color:#FF6B7D">'.concat(esc(g.last_error), "</span>") : "\u2014"), '</div>\n  <div class="h2">1 \xB7 \u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05D4\u05E1\u05E7\u05E8\u05D9\u05DD</div>\n  <div class="card stack"><span class="sub">\u05D0\u05EA \u05D4\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05DE\u05E2\u05EA\u05D9\u05E7\u05D9\u05DD \u05DE"\u05D9\u05D5\u05DE\u05DF \u05D1\u05D9\u05E6\u05D5\u05E2" \u05E9\u05DC \u05D4\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8, \u05D0\u05D5 \u05DE\u05DC\u05E9\u05D5\u05E0\u05D9\u05EA config \u05D1\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05D4\u05EA\u05E9\u05D5\u05D1\u05D5\u05EA (\u05E2\u05DE\u05D5\u05D3\u05D4 form_url).</span>\n    ').concat(D.kitchens().map((k) => '<label class="f">'.concat(esc(k.name), '<input id="g-').concat(k.id, '" type="url" inputmode="url" value="').concat(esc(g.forms[k.id] || ""), '" placeholder="https://docs.google.com/forms/\u2026"></label>')).join(""), '\n    <button class="big green" data-a="gSave">\u05E9\u05DE\u05D9\u05E8\u05EA \u05D4\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA</button></div>\n  <div class="h2">2 \xB7 \u05D9\u05D9\u05D1\u05D5\u05D0 \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05DE\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF</div>\n  <div class="card stack"><span style="font-size:14px;font-weight:600">\u05D1-Google Sheets: \u05E7\u05D5\u05D1\u05E5 \u2190 \u05D4\u05D5\u05E8\u05D3\u05D4 \u2190 Microsoft Excel (.xlsx), \u05D5\u05D0\u05D6 \u05DC\u05D1\u05D7\u05D5\u05E8 \u05DB\u05D0\u05DF \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5. \u05D4\u05DC\u05E9\u05D5\u05E0\u05D9\u05D5\u05EA \u05DE\u05D6\u05D4\u05D5\u05EA \u05D0\u05EA \u05D4\u05DE\u05D8\u05D1\u05D7, \u05D5\u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05E9\u05DB\u05D1\u05E8 \u05E0\u05E7\u05DC\u05D8\u05D5 \u05DC\u05D0 \u05D9\u05D9\u05E7\u05DC\u05D8\u05D5 \u05E9\u05D5\u05D1.</span>\n    <label class="big" style="display:flex;align-items:center;justify-content:center;cursor:pointer">\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05D1\u05E5 \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA (xlsx / csv)<input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-change="frImport" style="display:none"></label>\n    <label class="f">\u05E9\u05D9\u05D5\u05DA \u05DE\u05D8\u05D1\u05D7 (\u05E8\u05E7 \u05DC\u05E7\u05D5\u05D1\u05E5 CSV \u05E9\u05DC \u05DC\u05E9\u05D5\u05E0\u05D9\u05EA \u05D0\u05D7\u05EA)<select id="g-kid"><option value="">\u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9 \u05DC\u05E4\u05D9 \u05E9\u05DD \u05D4\u05DC\u05E9\u05D5\u05E0\u05D9\u05EA / \u05D4\u05E7\u05D5\u05D1\u05E5</option>').concat(D.kitchens().map((k) => '<option value="'.concat(k.id, '">').concat(esc(k.name), "</option>")).join(""), '</select></label></div>\n  <div class="h2">\u05D4\u05D9\u05E1\u05D8\u05D5\u05E8\u05D9\u05D9\u05EA \u05D9\u05D9\u05D1\u05D5\u05D0</div>\n  <div class="card stack" style="gap:6px">').concat(lg.map((l) => '<div style="font-size:13px"><b>'.concat(fdt(l.at), "</b> \xB7 ").concat(esc(l.source), '<br><span class="sub">\u05E0\u05E7\u05DC\u05D8\u05D5 ').concat(l.added, " \xB7 \u05DB\u05D1\u05E8 \u05E7\u05D9\u05D9\u05DE\u05D5\u05EA ").concat(l.dup, " \xB7 \u05E0\u05DB\u05E9\u05DC\u05D5 ").concat(l.failed).concat(l.error ? " \xB7 " + esc(l.error) : "", "</span></div>")).join("") || '<span class="sub">\u05E2\u05D3\u05D9\u05D9\u05DF \u05DC\u05D0 \u05D1\u05D5\u05E6\u05E2 \u05D9\u05D9\u05D1\u05D5\u05D0</span>', '</div>\n  <div class="h2">\u05D4\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 \u05E9\u05D9\u05D5\u05E6\u05E8 \u05D0\u05EA \u05D4\u05E1\u05E7\u05E8\u05D9\u05DD</div>\n  <div class="grid2"><button class="big ghost" data-a="gsCopy">\u05D4\u05E2\u05EA\u05E7\u05EA \u05D4\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8</button><button class="big ghost" data-a="gsDl">\u05D4\u05D5\u05E8\u05D3\u05EA \u05D4\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8</button></div>\n  <div class="h2">\u05E0\u05EA\u05D5\u05E0\u05D9 \u05D3\u05DE\u05D4</div>\n  <div class="grid2"><button class="big ghost" data-a="frDemo">\u05D9\u05E6\u05D9\u05E8\u05EA \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05D3\u05DE\u05D4</button><button class="big ghost" data-a="frDemoDel" style="color:#FF6B7D">\u05DE\u05D7\u05D9\u05E7\u05EA \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05D3\u05DE\u05D4</button></div>');
+  return '<div class="card" style="padding:6px 14px">\n    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><b style="font-size:17px">\u05DE\u05E6\u05D1 \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8</b>'.concat(st === "drive" ? pill("\u05DE\u05D7\u05D5\u05D1\u05E8 \u05DC\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \xB7 \u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9", C.green) : st === "forms" ? pill("\u05E1\u05E7\u05E8\u05D9\u05DD \u05DE\u05D5\u05D2\u05D3\u05E8\u05D9\u05DD \xB7 \u05D9\u05D9\u05D1\u05D5\u05D0 \u05DE\u05E7\u05D5\u05D1\u05E5", C.blue) : pill("DEMO \u2013 \u05DC\u05D0 \u05DE\u05D7\u05D5\u05D1\u05E8", C.yellow), "</div>\n    ").concat(row("\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA", g.sheet_id ? g.drive_ok ? "\u05DE\u05D7\u05D5\u05D1\u05E8" : "\u05D4\u05D5\u05D2\u05D3\u05E8 \xB7 \u05E2\u05D3\u05D9\u05D9\u05DF \u05DC\u05D0 \u05E1\u05D5\u05E0\u05DB\u05E8\u05DF \u05D1\u05D4\u05E6\u05DC\u05D7\u05D4" : "\u05DC\u05D0 \u05D4\u05D5\u05D2\u05D3\u05E8")).concat(row("\u05E1\u05E7\u05E8\u05D9\u05DD \u05E9\u05D4\u05D5\u05D2\u05D3\u05E8\u05D5", KITCHEN_IDS.filter((k) => g.forms[k]).length + " \u05DE\u05EA\u05D5\u05DA 5")).concat(row("\u05E2\u05D3\u05DB\u05D5\u05DF \u05D0\u05D7\u05E8\u05D5\u05DF", g.last_sync_at ? fdt(g.last_sync_at) : "\u2014")).concat(row("\u05D1\u05D3\u05D9\u05E7\u05D4 \u05D0\u05D7\u05E8\u05D5\u05E0\u05D4", g.last_try_at ? fdt(g.last_try_at) : "\u2014")).concat(row("\u05DE\u05E6\u05D1", esc(g.sync_status || "\u2014"))).concat(row("\u05E9\u05D2\u05D9\u05D0\u05D4 \u05D0\u05D7\u05E8\u05D5\u05E0\u05D4", g.last_error ? '<span style="color:#FF6B7D">'.concat(esc(g.last_error), "</span>") : "\u2014"), '</div>\n  <div class="h2">\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9 \u05DE\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF</div>\n  <div class="card stack"><span style="font-size:14px;font-weight:600">\u05DE\u05D3\u05D1\u05D9\u05E7\u05D9\u05DD \u05D0\u05EA \u05D4\u05E7\u05D9\u05E9\u05D5\u05E8 \u05DC\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05D4\u05EA\u05E9\u05D5\u05D1\u05D5\u05EA. \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05E7\u05D5\u05E8\u05D0\u05EA \u05D0\u05D5\u05EA\u05D5 \u05D3\u05E8\u05DA \u05D7\u05E9\u05D1\u05D5\u05DF Google Drive \u05E9\u05DE\u05D7\u05D5\u05D1\u05E8 \u05DC-Claude \u05E9\u05DC\u05DA \u2013 \u05D1\u05DB\u05DC \u05E4\u05EA\u05D9\u05D7\u05D4 \u05D5\u05D1\u05DB\u05DC 5 \u05D3\u05E7\u05D5\u05EA \u05DB\u05E9\u05D4\u05D9\u05D0 \u05E4\u05EA\u05D5\u05D7\u05D4. \u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05D4\u05E1\u05E7\u05E8\u05D9\u05DD \u05DC-QR \u05E0\u05DC\u05E7\u05D7\u05D5\u05EA \u05DE\u05DC\u05E9\u05D5\u05E0\u05D9\u05EA config.</span>\n    <label class="f">\u05E7\u05D9\u05E9\u05D5\u05E8 \u05DC\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05D4\u05EA\u05E9\u05D5\u05D1\u05D5\u05EA<input id="g-sheet" type="url" inputmode="url" value="').concat(esc(g.sheet_id ? "https://docs.google.com/spreadsheets/d/" + g.sheet_id + "/edit" : ""), '" placeholder="https://docs.google.com/spreadsheets/d/\u2026"></label>\n    <div class="grid2"><button class="big green" data-a="gSheet">\u05E9\u05DE\u05D9\u05E8\u05D4 \u05D5\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF</button><button class="big ghost" data-a="gSync"').concat(g.sheet_id ? "" : " disabled", ">").concat(syncing ? "\u05DE\u05E1\u05E0\u05DB\u05E8\u05DF\u2026" : "\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05E2\u05DB\u05E9\u05D9\u05D5", '</button></div>\n    <span class="sub">\u05D3\u05D5\u05E8\u05E9 \u05D7\u05D9\u05D1\u05D5\u05E8 Google Drive \u05D1-Claude (\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA \u2190 Connectors) \u05E2\u05DD \u05D7\u05E9\u05D1\u05D5\u05DF \u05E9\u05D9\u05E9 \u05DC\u05D5 \u05D2\u05D9\u05E9\u05D4 \u05DC\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF. \u05DC\u05E4\u05E0\u05D9 \u05E9\u05D9\u05DE\u05D5\u05E9 \u05D1\u05E0\u05EA\u05D5\u05E0\u05D9\u05DD \u05D0\u05DE\u05D9\u05EA\u05D9\u05D9\u05DD \u05E0\u05D3\u05E8\u05E9 \u05D0\u05D9\u05E9\u05D5\u05E8 \u05D0\u05D1\u05D8\u05D7\u05EA \u05DE\u05D9\u05D3\u05E2.</span></div>\n  <div class="h2">\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05D4\u05E1\u05E7\u05E8\u05D9\u05DD</div>\n  <div class="card stack"><span class="sub">\u05D0\u05EA \u05D4\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05DE\u05E2\u05EA\u05D9\u05E7\u05D9\u05DD \u05DE"\u05D9\u05D5\u05DE\u05DF \u05D1\u05D9\u05E6\u05D5\u05E2" \u05E9\u05DC \u05D4\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8, \u05D0\u05D5 \u05DE\u05DC\u05E9\u05D5\u05E0\u05D9\u05EA config \u05D1\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05D4\u05EA\u05E9\u05D5\u05D1\u05D5\u05EA (\u05E2\u05DE\u05D5\u05D3\u05D4 form_url).</span>\n    ').concat(D.kitchens().map((k) => '<label class="f">'.concat(esc(k.name), '<input id="g-').concat(k.id, '" type="url" inputmode="url" value="').concat(esc(g.forms[k.id] || ""), '" placeholder="https://docs.google.com/forms/\u2026"></label>')).join(""), '\n    <button class="big green" data-a="gSave">\u05E9\u05DE\u05D9\u05E8\u05EA \u05D4\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA</button></div>\n  <div class="h2">\u05D9\u05D9\u05D1\u05D5\u05D0 \u05D9\u05D3\u05E0\u05D9 \u05DE\u05E7\u05D5\u05D1\u05E5 (\u05D2\u05D9\u05D1\u05D5\u05D9)</div>\n  <div class="card stack"><span style="font-size:14px;font-weight:600">\u05D1-Google Sheets: \u05E7\u05D5\u05D1\u05E5 \u2190 \u05D4\u05D5\u05E8\u05D3\u05D4 \u2190 Microsoft Excel (.xlsx), \u05D5\u05D0\u05D6 \u05DC\u05D1\u05D7\u05D5\u05E8 \u05DB\u05D0\u05DF \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5. \u05D4\u05DC\u05E9\u05D5\u05E0\u05D9\u05D5\u05EA \u05DE\u05D6\u05D4\u05D5\u05EA \u05D0\u05EA \u05D4\u05DE\u05D8\u05D1\u05D7, \u05D5\u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05E9\u05DB\u05D1\u05E8 \u05E0\u05E7\u05DC\u05D8\u05D5 \u05DC\u05D0 \u05D9\u05D9\u05E7\u05DC\u05D8\u05D5 \u05E9\u05D5\u05D1.</span>\n    <label class="big" style="display:flex;align-items:center;justify-content:center;cursor:pointer">\u05D1\u05D7\u05D9\u05E8\u05EA \u05E7\u05D5\u05D1\u05E5 \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA (xlsx / csv)<input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-change="frImport" style="display:none"></label>\n    <label class="f">\u05E9\u05D9\u05D5\u05DA \u05DE\u05D8\u05D1\u05D7 (\u05E8\u05E7 \u05DC\u05E7\u05D5\u05D1\u05E5 CSV \u05E9\u05DC \u05DC\u05E9\u05D5\u05E0\u05D9\u05EA \u05D0\u05D7\u05EA)<select id="g-kid"><option value="">\u05D0\u05D5\u05D8\u05D5\u05DE\u05D8\u05D9 \u05DC\u05E4\u05D9 \u05E9\u05DD \u05D4\u05DC\u05E9\u05D5\u05E0\u05D9\u05EA / \u05D4\u05E7\u05D5\u05D1\u05E5</option>').concat(D.kitchens().map((k) => '<option value="'.concat(k.id, '">').concat(esc(k.name), "</option>")).join(""), '</select></label></div>\n  <div class="h2">\u05D4\u05D9\u05E1\u05D8\u05D5\u05E8\u05D9\u05D9\u05EA \u05D9\u05D9\u05D1\u05D5\u05D0</div>\n  <div class="card stack" style="gap:6px">').concat(lg.map((l) => '<div style="font-size:13px"><b>'.concat(fdt(l.at), "</b> \xB7 ").concat(esc(l.source), '<br><span class="sub">\u05E0\u05E7\u05DC\u05D8\u05D5 ').concat(l.added, " \xB7 \u05DB\u05D1\u05E8 \u05E7\u05D9\u05D9\u05DE\u05D5\u05EA ").concat(l.dup, " \xB7 \u05E0\u05DB\u05E9\u05DC\u05D5 ").concat(l.failed).concat(l.error ? " \xB7 " + esc(l.error) : "", "</span></div>")).join("") || '<span class="sub">\u05E2\u05D3\u05D9\u05D9\u05DF \u05DC\u05D0 \u05D1\u05D5\u05E6\u05E2 \u05D9\u05D9\u05D1\u05D5\u05D0</span>', '</div>\n  <div class="h2">\u05D4\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8 \u05E9\u05D9\u05D5\u05E6\u05E8 \u05D0\u05EA \u05D4\u05E1\u05E7\u05E8\u05D9\u05DD</div>\n  <div class="grid2"><button class="big ghost" data-a="gsCopy">\u05D4\u05E2\u05EA\u05E7\u05EA \u05D4\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8</button><button class="big ghost" data-a="gsDl">\u05D4\u05D5\u05E8\u05D3\u05EA \u05D4\u05E1\u05E7\u05E8\u05D9\u05E4\u05D8</button></div>\n  <div class="h2">\u05E0\u05EA\u05D5\u05E0\u05D9 \u05D3\u05DE\u05D4</div>\n  <div class="grid2"><button class="big ghost" data-a="frDemo">\u05D9\u05E6\u05D9\u05E8\u05EA \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05D3\u05DE\u05D4</button><button class="big ghost" data-a="frDemoDel" style="color:#FF6B7D">\u05DE\u05D7\u05D9\u05E7\u05EA \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05D3\u05DE\u05D4</button></div>');
 }
 function csvRows(t) {
   const rows = [];
@@ -2953,7 +2953,10 @@ function kidFromName(n) {
   return byName ? byName[0] : "";
 }
 function parseTS(v) {
-  if (v instanceof Date && !isNaN(v)) return isoOf(v) + "T" + pad(v.getHours()) + ":" + pad(v.getMinutes()) + ":" + pad(v.getSeconds());
+  if (v instanceof Date && !isNaN(v)) {
+    v = new Date(Math.round(v.getTime() / 1e3) * 1e3);
+    return isoOf(v) + "T" + pad(v.getHours()) + ":" + pad(v.getMinutes()) + ":" + pad(v.getSeconds());
+  }
   if (typeof v === "number" && v > 2e4 && v < 8e4) {
     const d2 = new Date(Math.round((v - 25569) * 864e5));
     return parseTS(new Date(d2.getUTCFullYear(), d2.getUTCMonth(), d2.getUTCDate(), d2.getUTCHours(), d2.getUTCMinutes(), d2.getUTCSeconds()));
@@ -3004,18 +3007,26 @@ async function svCreate(list, demo) {
   for (let i = 0; i < list.length; i += 10) await Promise.all(list.slice(i, i + 10).map((x) => Store.put("survey", Object.assign({ id: uid(), kitchen_name: D.kname(x.kitchen_id), imported_at: now, status: x.comment ? "\u05D7\u05D3\u05E9" : "", note: "", demo: !!demo }, x))));
 }
 async function frImportFile(file, kidSel) {
-  const g = F.google(), name = file.name || "\u05E7\u05D5\u05D1\u05E5", logE = { at: nowISO(), source: name, added: 0, dup: 0, failed: 0, error: "" };
-  let sheets = [];
+  const name = file.name || "\u05E7\u05D5\u05D1\u05E5";
+  let sheets = [], err = "";
   try {
     if (/\.csv$/i.test(name)) sheets = [{ name, rows: csvRows((await file.text()).replace(/^\uFEFF/, "")) }];
     else {
       toast("\u05E7\u05D5\u05E8\u05D0 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5\u2026", "warn");
-      const X = await loadXLSX(), wb = X.read(new Uint8Array(await file.arrayBuffer()), { type: "array", cellDates: true });
-      sheets = wb.SheetNames.filter((n) => n.toLowerCase() !== "config").map((n) => ({ name: n, rows: X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }) }));
+      sheets = await xlsxSheets(new Uint8Array(await file.arrayBuffer()));
     }
   } catch (e) {
-    logE.error = "\u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05DC\u05E7\u05E8\u05D5\u05D0 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5";
+    err = "\u05DC\u05D0 \u05E0\u05D9\u05EA\u05DF \u05DC\u05E7\u05E8\u05D5\u05D0 \u05D0\u05EA \u05D4\u05E7\u05D5\u05D1\u05E5";
   }
+  return importSheets(sheets, name, kidSel, err);
+}
+async function xlsxSheets(bytes) {
+  const X = await loadXLSX(), wb = X.read(bytes, { type: "array", cellDates: true });
+  return wb.SheetNames.map((n) => ({ name: n, rows: X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }) }));
+}
+async function importSheets(all, name, kidSel, err, extra) {
+  const g = F.google(), logE = { at: nowISO(), source: name, added: 0, dup: 0, failed: 0, error: err || "" };
+  const sheets = all.filter((s) => String(s.name).toLowerCase() !== "config");
   const seen = new Set(Store.list("survey").map((s) => s.source_key).filter(Boolean)), add = [], errs = [];
   sheets.forEach((s) => {
     const kid = kidSel || kidFromName(s.name) || "", res = mapRows(s.rows, kid);
@@ -3041,9 +3052,136 @@ async function frImportFile(file, kidSel) {
   logE.added = add.length;
   logE.error = logE.error || errs.slice(0, 3).join(" | ");
   const status = logE.error && !add.length && !logE.dup ? "\u05E0\u05DB\u05E9\u05DC" : logE.failed ? "\u05D4\u05E6\u05DC\u05D9\u05D7 \u05D7\u05DC\u05E7\u05D9\u05EA" : "\u05D4\u05E6\u05DC\u05D9\u05D7";
-  await Store.put("meta", Object.assign({}, g, { id: "google", last_sync_at: logE.at, sync_status: status, last_error: logE.error, failed_rows: logE.failed, log: [logE].concat(g.log || []).slice(0, 30) }));
-  Store.log("\u05D9\u05D9\u05D1\u05D5\u05D0 \u05E1\u05E7\u05E8 \u05E9\u05D1\u05D9\u05E2\u05D5\u05EA \u05E8\u05E6\u05D5\u05DF: \u05E0\u05E7\u05DC\u05D8\u05D5 " + logE.added + ", \u05DB\u05D1\u05E8 \u05E7\u05D9\u05D9\u05DE\u05D5\u05EA " + logE.dup + ", \u05E0\u05DB\u05E9\u05DC\u05D5 " + logE.failed);
-  toast("\u05E0\u05E7\u05DC\u05D8\u05D5 " + logE.added + " \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \xB7 \u05DB\u05D1\u05E8 \u05E7\u05D9\u05D9\u05DE\u05D5\u05EA " + logE.dup + (logE.failed ? " \xB7 \u05E0\u05DB\u05E9\u05DC\u05D5 " + logE.failed : ""), logE.failed ? "warn" : void 0);
+  const quiet = extra && extra.quiet && !add.length && !logE.failed && !logE.error;
+  const g2 = Object.assign({}, g, extra && extra.patch || {}, { id: "google", last_sync_at: logE.at, sync_status: status, last_error: logE.error, failed_rows: logE.failed });
+  if (!quiet) g2.log = [logE].concat(g.log || []).slice(0, 30);
+  await Store.put("meta", g2);
+  if (!quiet) {
+    Store.log((extra && extra.drive ? "\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF" : "\u05D9\u05D9\u05D1\u05D5\u05D0") + " \u05E1\u05E7\u05E8 \u05E9\u05D1\u05D9\u05E2\u05D5\u05EA \u05E8\u05E6\u05D5\u05DF: \u05E0\u05E7\u05DC\u05D8\u05D5 " + logE.added + ", \u05DB\u05D1\u05E8 \u05E7\u05D9\u05D9\u05DE\u05D5\u05EA " + logE.dup + ", \u05E0\u05DB\u05E9\u05DC\u05D5 " + logE.failed);
+    toast("\u05E0\u05E7\u05DC\u05D8\u05D5 " + logE.added + " \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05D7\u05D3\u05E9\u05D5\u05EA \xB7 \u05DB\u05D1\u05E8 \u05E7\u05D9\u05D9\u05DE\u05D5\u05EA " + logE.dup + (logE.failed ? " \xB7 \u05E0\u05DB\u05E9\u05DC\u05D5 " + logE.failed : ""), logE.failed ? "warn" : void 0);
+  }
+  return logE;
+}
+const DRIVE = "Google Drive";
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const sheetIdOf = (v) => {
+  const m = String(v || "").match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/) || String(v || "").trim().match(/^([A-Za-z0-9_-]{25,})$/);
+  return m ? m[1] : "";
+};
+const MCP_ERR = {
+  server_not_connected: "Google Drive \u05DC\u05D0 \u05DE\u05D7\u05D5\u05D1\u05E8 \u05DC-Claude. \u05D9\u05E9 \u05DC\u05D7\u05D1\u05E8 \u05D0\u05D5\u05EA\u05D5 \u05D1\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA Claude \u2190 Connectors.",
+  needs_reauth: "\u05E4\u05D2 \u05EA\u05D5\u05E7\u05E3 \u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC-Google Drive. \u05D9\u05E9 \u05DC\u05D4\u05EA\u05D7\u05D1\u05E8 \u05DE\u05D7\u05D3\u05E9 \u05D1\u05D4\u05D2\u05D3\u05E8\u05D5\u05EA Claude \u2190 Connectors.",
+  selection_required: "\u05D9\u05E9 \u05D9\u05D5\u05EA\u05E8 \u05DE\u05D7\u05E9\u05D1\u05D5\u05DF Google Drive \u05D0\u05D7\u05D3 \u2013 \u05D9\u05E9 \u05DC\u05D1\u05D7\u05D5\u05E8 \u05D7\u05E9\u05D1\u05D5\u05DF \u05D1\u05D7\u05DC\u05D5\u05DF \u05E9-Claude \u05DE\u05E6\u05D9\u05D2.",
+  not_in_manifest: "\u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05DC\u05D0 \u05E7\u05D9\u05D1\u05DC\u05D4 \u05D4\u05E8\u05E9\u05D0\u05D4 \u05DC\u05E7\u05E8\u05D5\u05D0 \u05DE-Google Drive.",
+  blocked_by_policy: "\u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC-Google Drive \u05D7\u05E1\u05D5\u05DD \u05D1\u05DE\u05D3\u05D9\u05E0\u05D9\u05D5\u05EA \u05D4\u05D0\u05E8\u05D2\u05D5\u05DF.",
+  approval_required: "\u05E0\u05D3\u05E8\u05E9 \u05D0\u05D9\u05E9\u05D5\u05E8 \u05DC\u05D2\u05D9\u05E9\u05D4 \u05DC-Google Drive.",
+  tool_error: "Google Drive \u05DC\u05D0 \u05D4\u05D7\u05D6\u05D9\u05E8 \u05D0\u05EA \u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u2013 \u05D5\u05D3\u05D0\u05D5 \u05E9\u05D4\u05E7\u05D9\u05E9\u05D5\u05E8 \u05E0\u05DB\u05D5\u05DF \u05D5\u05E9\u05D9\u05E9 \u05DC\u05D7\u05E9\u05D1\u05D5\u05DF \u05D2\u05D9\u05E9\u05D4 \u05D0\u05DC\u05D9\u05D5."
+};
+let syncing = false;
+function b64bytes(b64) {
+  const bin = atob(String(b64).replace(/\s+/g, "")), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+function findB64(res) {
+  for (const c of res && res.content || []) {
+    if (c && c.resource && c.resource.blob) return c.resource.blob;
+    if (c && c.type === "blob" && c.data) return c.data;
+  }
+  const p = res && res.payload;
+  if (p && typeof p === "object") {
+    if (typeof p.content === "string" && p.content.length > 100 && !/\s/.test(p.content.slice(0, 200))) return p.content;
+    if (typeof p.data === "string") return p.data;
+  }
+  return "";
+}
+function mdSheets(text) {
+  const out = [];
+  let cur = null;
+  String(text || "").split("\n").forEach((line) => {
+    const m = line.match(/^#+\s*Sheet Name:\s*(.+?)\s*$/);
+    if (m) {
+      cur = { name: m[1].replace(/\\_/g, "_"), rows: [], tbl: true };
+      out.push(cur);
+      return;
+    }
+    if (/^#+\s*Table Columns/.test(line)) {
+      if (cur) cur.tbl = false;
+      return;
+    }
+    if (!cur || !cur.tbl || !/^\s*\|/.test(line)) return;
+    const cells = line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim().replace(/\\(.)/g, "$1"));
+    if (cells.every((c) => /^:?-*:?$/.test(c))) return;
+    cur.rows.push(cells);
+  });
+  return out.map((s) => ({ name: s.name, rows: s.rows.filter((r) => r.some((c) => c)) }));
+}
+function configForms(sheets) {
+  const c = sheets.find((s) => String(s.name).toLowerCase() === "config");
+  if (!c || !c.rows.length) return null;
+  const h = c.rows[0].map((x) => String(x).trim()), ki = h.indexOf("kitchen_id"), fi = h.indexOf("form_url");
+  if (ki < 0 || fi < 0) return null;
+  const forms = {};
+  c.rows.slice(1).forEach((r) => {
+    const k = String(r[ki] || "").trim(), u = String(r[fi] || "").trim();
+    if (KITCHEN_IDS.includes(k) && /^https:\/\/docs\.google\.com\/forms\//.test(u)) forms[k] = u;
+  });
+  return Object.keys(forms).length ? forms : null;
+}
+async function syncDrive(manual) {
+  const g = F.google();
+  if (!g.sheet_id || syncing) return;
+  syncing = true;
+  if (manual) {
+    toast("\u05DE\u05E1\u05E0\u05DB\u05E8\u05DF \u05DE\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF\u2026", "warn");
+    render();
+  }
+  const fail = async (msg) => {
+    await Store.put("meta", Object.assign({}, F.google(), { id: "google", drive_ok: false, sync_status: "\u05E0\u05DB\u05E9\u05DC", last_error: msg, last_try_at: nowISO() }));
+    if (manual) toast(msg, "err");
+  };
+  try {
+    const mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null;
+    if (!mcp) return await fail("\u05D4\u05D7\u05D9\u05D1\u05D5\u05E8 \u05DC-Google Drive \u05DC\u05D0 \u05D6\u05DE\u05D9\u05DF \u05D1\u05EA\u05E6\u05D5\u05D2\u05D4 \u05D4\u05D6\u05D5 (\u05D9\u05E9 \u05DC\u05E4\u05EA\u05D5\u05D7 \u05D0\u05EA \u05D4\u05D0\u05E4\u05DC\u05D9\u05E7\u05E6\u05D9\u05D4 \u05DE\u05EA\u05D5\u05DA Claude \u05DB\u05E9\u05D4\u05D7\u05E9\u05D1\u05D5\u05DF \u05DE\u05D7\u05D5\u05D1\u05E8).");
+    let sheets = [];
+    try {
+      const r = await mcp.callTool(DRIVE, "download_file_content", { fileId: g.sheet_id, exportMimeType: XLSX_MIME }, { cache: false });
+      const b = findB64(r);
+      if (b) sheets = await xlsxSheets(b64bytes(b));
+    } catch (e) {
+      if (e && e.code && e.code !== "tool_error" && e.code !== "bad_request" && e.code !== "upstream_error") throw e;
+    }
+    if (!sheets.length) {
+      const r2 = await mcp.callTool(DRIVE, "read_file_content", { fileId: g.sheet_id }, { cache: false });
+      const p = r2 && r2.payload, txt = p && typeof p === "object" ? p.fileContent || p.content || "" : String(p || "");
+      sheets = mdSheets(txt || (r2 && r2.content || []).map((c) => c.text || "").join("\n"));
+    }
+    if (!sheets.length) return await fail("\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05D4\u05EA\u05E7\u05D1\u05DC \u05D0\u05D1\u05DC \u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0\u05D5 \u05D1\u05D5 \u05DC\u05E9\u05D5\u05E0\u05D9\u05D5\u05EA \u05E9\u05DC \u05D4\u05E1\u05E7\u05E8.");
+    const forms = configForms(sheets), patch = { drive_ok: true, last_try_at: nowISO() };
+    if (forms) patch.forms = Object.assign({}, g.forms, forms);
+    await importSheets(sheets, "\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05DE\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF", "", "", { drive: true, quiet: !manual, patch });
+  } catch (e) {
+    await fail(e && MCP_ERR[e.code] || "\u05D4\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF \u05E0\u05DB\u05E9\u05DC" + (e && e.message ? ": " + String(e.message).slice(0, 120) : ""));
+  } finally {
+    syncing = false;
+    render();
+  }
+}
+let autoSyncT = null;
+function startAutoSync() {
+  if (autoSyncT) return;
+  const tick = () => {
+    const g = F.google();
+    if (g.sheet_id && !document.hidden) syncDrive(false);
+  };
+  setTimeout(tick, 1500);
+  autoSyncT = setInterval(tick, 5 * 60 * 1e3);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      const g = F.google();
+      if (g.sheet_id && (!g.last_try_at || Date.now() - new Date(g.last_try_at) > 6e4)) syncDrive(false);
+    }
+  });
 }
 async function frDemo() {
   const base = { north: 4.2, center: 3.6, center_branch: 4.4, jerusalem: 3.1, south: 3.8 }, T = today();
@@ -3132,6 +3270,17 @@ const FIELD_ACTIONS = {
     Store.log("\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05E1\u05E7\u05E8 \u05E9\u05D1\u05D9\u05E2\u05D5\u05EA \u05E8\u05E6\u05D5\u05DF \u05E2\u05D5\u05D3\u05DB\u05E0\u05D5");
     toast("\u05D4\u05DB\u05EA\u05D5\u05D1\u05D5\u05EA \u05E0\u05E9\u05DE\u05E8\u05D5");
   },
+  gSheet: async () => {
+    const raw = val("g-sheet"), id = sheetIdOf(raw), g = F.google();
+    if (raw && !id) return toast("\u05E7\u05D9\u05E9\u05D5\u05E8 \u05DC\u05D0 \u05EA\u05E7\u05D9\u05DF \u2013 \u05E0\u05D3\u05E8\u05E9 \u05E7\u05D9\u05E9\u05D5\u05E8 \u05DC-Google Sheets", "err");
+    await Store.put("meta", Object.assign({}, g, { id: "google", sheet_id: id, drive_ok: false, last_error: "" }));
+    Store.log(id ? "\u05D4\u05D5\u05D2\u05D3\u05E8 \u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05DC\u05E1\u05E0\u05DB\u05E8\u05D5\u05DF" : "\u05D4\u05D5\u05E1\u05E8 \u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA");
+    if (id) {
+      startAutoSync();
+      syncDrive(true);
+    } else toast("\u05D4\u05D2\u05D9\u05DC\u05D9\u05D5\u05DF \u05D4\u05D5\u05E1\u05E8");
+  },
+  gSync: () => syncDrive(true),
   frDemo: () => frDemo(),
   frDemoDel: () => openSheet("\u05DE\u05D7\u05D9\u05E7\u05EA \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05D3\u05DE\u05D4", '<p style="margin:0;font-weight:600">\u05DB\u05DC \u05D4\u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05D4\u05DE\u05E1\u05D5\u05DE\u05E0\u05D5\u05EA DEMO \u05D9\u05D9\u05DE\u05D7\u05E7\u05D5. \u05EA\u05E9\u05D5\u05D1\u05D5\u05EA \u05D0\u05DE\u05D9\u05EA\u05D9\u05D5\u05EA \u05DC\u05D0 \u05D9\u05D5\u05E9\u05E4\u05E2\u05D5.</p>', { del: async () => {
     const ids = Store.list("survey").filter((s) => s.demo).map((s) => s.id);
@@ -3171,6 +3320,7 @@ function fieldReportData(kid, ym) {
   };
 }
 async function migrateKitchens() {
+  startAutoSync();
   const legacy = Object.keys(Store.items).filter((k) => {
     const o = Store.items[k];
     return o._t === "kitchen" && LEGACY_KID[o.id] || o.kid && LEGACY_KID[o.kid] || o._t === "budget" && LEGACY_KID[String(o.id).split("_")[0]];

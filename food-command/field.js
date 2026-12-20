@@ -13,7 +13,7 @@ const fmt1 = v => v == null ? '—' : v.toFixed(1);
 const F = {
   all() { return Store.list('survey').sort((a, b) => String(b.submitted_at).localeCompare(String(a.submitted_at))); },
   google() { return Object.assign({ id: 'google', forms: {}, last_sync_at: '', sync_status: '', last_error: '', failed_rows: 0, log: [] }, Store.meta('google', {})); },
-  status() { const g = this.google(); return KITCHEN_IDS.every(k => g.forms[k]) ? 'forms' : 'demo'; },
+  status() { const g = this.google(); return g.sheet_id && g.drive_ok ? 'drive' : KITCHEN_IDS.every(k => g.forms[k]) ? 'forms' : 'demo'; },
   unseen() { return Store.list('survey').filter(s => s.comment && s.status === 'חדש').length; },
   avg(list, q) { const v = list.map(s => +(s.ratings || {})[q]).filter(x => x >= 1 && x <= 5); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; },
   inRange(list) {
@@ -154,13 +154,18 @@ function fGoogle() {
   const g = F.google(), st = F.status(), lg = (g.log || []).slice(0, 10);
   const row = (l, v) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px"><span class="sub">${l}</span><b style="text-align:left;word-break:break-all">${v}</b></div>`;
   return `<div class="card" style="padding:6px 14px">
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><b style="font-size:17px">מצב החיבור</b>${st === 'forms' ? pill('סקרים מוגדרים · ייבוא מקובץ', C.green) : pill('DEMO – לא מחובר', C.yellow)}</div>
-    ${row('סקרים שהוגדרו', KITCHEN_IDS.filter(k => g.forms[k]).length + ' מתוך 5')}${row('ייבוא אחרון', g.last_sync_at ? fdt(g.last_sync_at) : '—')}${row('מצב', esc(g.sync_status || '—'))}${row('שגיאה אחרונה', g.last_error ? `<span style="color:#FF6B7D">${esc(g.last_error)}</span>` : '—')}</div>
-  <div class="h2">1 · כתובות הסקרים</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0"><b style="font-size:17px">מצב החיבור</b>${st === 'drive' ? pill('מחובר לגיליון · סנכרון אוטומטי', C.green) : st === 'forms' ? pill('סקרים מוגדרים · ייבוא מקובץ', C.blue) : pill('DEMO – לא מחובר', C.yellow)}</div>
+    ${row('גיליון תשובות', g.sheet_id ? (g.drive_ok ? 'מחובר' : 'הוגדר · עדיין לא סונכרן בהצלחה') : 'לא הוגדר')}${row('סקרים שהוגדרו', KITCHEN_IDS.filter(k => g.forms[k]).length + ' מתוך 5')}${row('עדכון אחרון', g.last_sync_at ? fdt(g.last_sync_at) : '—')}${row('בדיקה אחרונה', g.last_try_at ? fdt(g.last_try_at) : '—')}${row('מצב', esc(g.sync_status || '—'))}${row('שגיאה אחרונה', g.last_error ? `<span style="color:#FF6B7D">${esc(g.last_error)}</span>` : '—')}</div>
+  <div class="h2">סנכרון אוטומטי מהגיליון</div>
+  <div class="card stack"><span style="font-size:14px;font-weight:600">מדביקים את הקישור לגיליון התשובות. האפליקציה קוראת אותו דרך חשבון Google Drive שמחובר ל-Claude שלך – בכל פתיחה ובכל 5 דקות כשהיא פתוחה. כתובות הסקרים ל-QR נלקחות מלשונית config.</span>
+    <label class="f">קישור לגיליון התשובות<input id="g-sheet" type="url" inputmode="url" value="${esc(g.sheet_id ? 'https://docs.google.com/spreadsheets/d/' + g.sheet_id + '/edit' : '')}" placeholder="https://docs.google.com/spreadsheets/d/…"></label>
+    <div class="grid2"><button class="big green" data-a="gSheet">שמירה וסנכרון</button><button class="big ghost" data-a="gSync"${g.sheet_id ? '' : ' disabled'}>${syncing ? 'מסנכרן…' : 'סנכרון עכשיו'}</button></div>
+    <span class="sub">דורש חיבור Google Drive ב-Claude (הגדרות ← Connectors) עם חשבון שיש לו גישה לגיליון. לפני שימוש בנתונים אמיתיים נדרש אישור אבטחת מידע.</span></div>
+  <div class="h2">כתובות הסקרים</div>
   <div class="card stack"><span class="sub">את הכתובות מעתיקים מ"יומן ביצוע" של הסקריפט, או מלשונית config בגיליון התשובות (עמודה form_url).</span>
     ${D.kitchens().map(k => `<label class="f">${esc(k.name)}<input id="g-${k.id}" type="url" inputmode="url" value="${esc(g.forms[k.id] || '')}" placeholder="https://docs.google.com/forms/…"></label>`).join('')}
     <button class="big green" data-a="gSave">שמירת הכתובות</button></div>
-  <div class="h2">2 · ייבוא תשובות מהגיליון</div>
+  <div class="h2">ייבוא ידני מקובץ (גיבוי)</div>
   <div class="card stack"><span style="font-size:14px;font-weight:600">ב-Google Sheets: קובץ ← הורדה ← Microsoft Excel (.xlsx), ואז לבחור כאן את הקובץ. הלשוניות מזהות את המטבח, ותשובות שכבר נקלטו לא ייקלטו שוב.</span>
     <label class="big" style="display:flex;align-items:center;justify-content:center;cursor:pointer">בחירת קובץ תשובות (xlsx / csv)<input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-change="frImport" style="display:none"></label>
     <label class="f">שיוך מטבח (רק לקובץ CSV של לשונית אחת)<select id="g-kid"><option value="">אוטומטי לפי שם הלשונית / הקובץ</option>${D.kitchens().map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join('')}</select></label></div>
@@ -189,7 +194,7 @@ function kidFromName(n) {
   return byName ? byName[0] : '';
 }
 function parseTS(v) {
-  if (v instanceof Date && !isNaN(v)) return isoOf(v) + 'T' + pad(v.getHours()) + ':' + pad(v.getMinutes()) + ':' + pad(v.getSeconds());
+  if (v instanceof Date && !isNaN(v)) { v = new Date(Math.round(v.getTime() / 1000) * 1000); return isoOf(v) + 'T' + pad(v.getHours()) + ':' + pad(v.getMinutes()) + ':' + pad(v.getSeconds()); }
   if (typeof v === 'number' && v > 20000 && v < 80000) { const d = new Date(Math.round((v - 25569) * 864e5)); return parseTS(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds())); }
   const m = String(v || '').trim().match(/^(\d{1,4})[\/.\-](\d{1,2})[\/.\-](\d{1,4})[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
   if (!m) return '';
@@ -221,13 +226,21 @@ async function svCreate(list, demo) {
   for (let i = 0; i < list.length; i += 10) await Promise.all(list.slice(i, i + 10).map(x => Store.put('survey', Object.assign({ id: uid(), kitchen_name: D.kname(x.kitchen_id), imported_at: now, status: x.comment ? 'חדש' : '', note: '', demo: !!demo }, x))));
 }
 async function frImportFile(file, kidSel) {
-  const g = F.google(), name = file.name || 'קובץ', logE = { at: nowISO(), source: name, added: 0, dup: 0, failed: 0, error: '' };
-  let sheets = [];
+  const name = file.name || 'קובץ';
+  let sheets = [], err = '';
   try {
     if (/\.csv$/i.test(name)) sheets = [{ name, rows: csvRows((await file.text()).replace(/^\uFEFF/, '')) }];
-    else { toast('קורא את הקובץ…', 'warn'); const X = await loadXLSX(), wb = X.read(new Uint8Array(await file.arrayBuffer()), { type: 'array', cellDates: true });
-      sheets = wb.SheetNames.filter(n => n.toLowerCase() !== 'config').map(n => ({ name: n, rows: X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }) })); }
-  } catch (e) { logE.error = 'לא ניתן לקרוא את הקובץ'; }
+    else { toast('קורא את הקובץ…', 'warn'); sheets = await xlsxSheets(new Uint8Array(await file.arrayBuffer())); }
+  } catch (e) { err = 'לא ניתן לקרוא את הקובץ'; }
+  return importSheets(sheets, name, kidSel, err);
+}
+async function xlsxSheets(bytes) {
+  const X = await loadXLSX(), wb = X.read(bytes, { type: 'array', cellDates: true });
+  return wb.SheetNames.map(n => ({ name: n, rows: X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }) }));
+}
+async function importSheets(all, name, kidSel, err, extra) {
+  const g = F.google(), logE = { at: nowISO(), source: name, added: 0, dup: 0, failed: 0, error: err || '' };
+  const sheets = all.filter(s => String(s.name).toLowerCase() !== 'config');
   const seen = new Set(Store.list('survey').map(s => s.source_key).filter(Boolean)), add = [], errs = [];
   sheets.forEach(s => {
     const kid = kidSel || kidFromName(s.name) || '', res = mapRows(s.rows, kid);
@@ -239,9 +252,86 @@ async function frImportFile(file, kidSel) {
   if (add.length) await svCreate(add, false);
   logE.added = add.length; logE.error = logE.error || errs.slice(0, 3).join(' | ');
   const status = logE.error && !add.length && !logE.dup ? 'נכשל' : logE.failed ? 'הצליח חלקית' : 'הצליח';
-  await Store.put('meta', Object.assign({}, g, { id: 'google', last_sync_at: logE.at, sync_status: status, last_error: logE.error, failed_rows: logE.failed, log: [logE].concat(g.log || []).slice(0, 30) }));
-  Store.log('ייבוא סקר שביעות רצון: נקלטו ' + logE.added + ', כבר קיימות ' + logE.dup + ', נכשלו ' + logE.failed);
-  toast('נקלטו ' + logE.added + ' תשובות · כבר קיימות ' + logE.dup + (logE.failed ? ' · נכשלו ' + logE.failed : ''), logE.failed ? 'warn' : undefined);
+  const quiet = extra && extra.quiet && !add.length && !logE.failed && !logE.error;
+  const g2 = Object.assign({}, g, extra && extra.patch || {}, { id: 'google', last_sync_at: logE.at, sync_status: status, last_error: logE.error, failed_rows: logE.failed });
+  if (!quiet) g2.log = [logE].concat(g.log || []).slice(0, 30);
+  await Store.put('meta', g2);
+  if (!quiet) { Store.log((extra && extra.drive ? 'סנכרון' : 'ייבוא') + ' סקר שביעות רצון: נקלטו ' + logE.added + ', כבר קיימות ' + logE.dup + ', נכשלו ' + logE.failed);
+    toast('נקלטו ' + logE.added + ' תשובות חדשות · כבר קיימות ' + logE.dup + (logE.failed ? ' · נכשלו ' + logE.failed : ''), logE.failed ? 'warn' : undefined); }
+  return logE;
+}
+
+/* ---------- live sync from the Google Sheet via the viewer's Google Drive connector ---------- */
+const DRIVE = 'Google Drive';
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const sheetIdOf = v => { const m = String(v || '').match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/) || String(v || '').trim().match(/^([A-Za-z0-9_-]{25,})$/); return m ? m[1] : ''; };
+const MCP_ERR = {
+  server_not_connected: 'Google Drive לא מחובר ל-Claude. יש לחבר אותו בהגדרות Claude ← Connectors.',
+  needs_reauth: 'פג תוקף החיבור ל-Google Drive. יש להתחבר מחדש בהגדרות Claude ← Connectors.',
+  selection_required: 'יש יותר מחשבון Google Drive אחד – יש לבחור חשבון בחלון ש-Claude מציג.',
+  not_in_manifest: 'האפליקציה לא קיבלה הרשאה לקרוא מ-Google Drive.',
+  blocked_by_policy: 'החיבור ל-Google Drive חסום במדיניות הארגון.',
+  approval_required: 'נדרש אישור לגישה ל-Google Drive.',
+  tool_error: 'Google Drive לא החזיר את הגיליון – ודאו שהקישור נכון ושיש לחשבון גישה אליו.'
+};
+let syncing = false;
+function b64bytes(b64) { const bin = atob(String(b64).replace(/\s+/g, '')), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+function findB64(res) {
+  for (const c of (res && res.content) || []) { if (c && c.resource && c.resource.blob) return c.resource.blob; if (c && c.type === 'blob' && c.data) return c.data; }
+  const p = res && res.payload;
+  if (p && typeof p === 'object') { if (typeof p.content === 'string' && p.content.length > 100 && !/\s/.test(p.content.slice(0, 200))) return p.content; if (typeof p.data === 'string') return p.data; }
+  return '';
+}
+/* fallback: the connector's text rendering of a sheet (markdown tables per tab) */
+function mdSheets(text) {
+  const out = []; let cur = null;
+  String(text || '').split('\n').forEach(line => {
+    const m = line.match(/^#+\s*Sheet Name:\s*(.+?)\s*$/); if (m) { cur = { name: m[1].replace(/\\_/g, '_'), rows: [], tbl: true }; out.push(cur); return; }
+    if (/^#+\s*Table Columns/.test(line)) { if (cur) cur.tbl = false; return; }
+    if (!cur || !cur.tbl || !/^\s*\|/.test(line)) return;
+    const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim().replace(/\\(.)/g, '$1'));
+    if (cells.every(c => /^:?-*:?$/.test(c))) return;
+    cur.rows.push(cells);
+  });
+  return out.map(s => ({ name: s.name, rows: s.rows.filter(r => r.some(c => c)) }));
+}
+function configForms(sheets) {
+  const c = sheets.find(s => String(s.name).toLowerCase() === 'config'); if (!c || !c.rows.length) return null;
+  const h = c.rows[0].map(x => String(x).trim()), ki = h.indexOf('kitchen_id'), fi = h.indexOf('form_url'); if (ki < 0 || fi < 0) return null;
+  const forms = {}; c.rows.slice(1).forEach(r => { const k = String(r[ki] || '').trim(), u = String(r[fi] || '').trim(); if (KITCHEN_IDS.includes(k) && /^https:\/\/docs\.google\.com\/forms\//.test(u)) forms[k] = u; });
+  return Object.keys(forms).length ? forms : null;
+}
+async function syncDrive(manual) {
+  const g = F.google(); if (!g.sheet_id || syncing) return;
+  syncing = true; if (manual) { toast('מסנכרן מהגיליון…', 'warn'); render(); }
+  const fail = async msg => { await Store.put('meta', Object.assign({}, F.google(), { id: 'google', drive_ok: false, sync_status: 'נכשל', last_error: msg, last_try_at: nowISO() })); if (manual) toast(msg, 'err'); };
+  try {
+    const mcp = window.claude && window.claude.use ? await window.claude.use('mcp') : null;
+    if (!mcp) return await fail('החיבור ל-Google Drive לא זמין בתצוגה הזו (יש לפתוח את האפליקציה מתוך Claude כשהחשבון מחובר).');
+    let sheets = [];
+    try {
+      const r = await mcp.callTool(DRIVE, 'download_file_content', { fileId: g.sheet_id, exportMimeType: XLSX_MIME }, { cache: false });
+      const b = findB64(r); if (b) sheets = await xlsxSheets(b64bytes(b));
+    } catch (e) { if (e && e.code && e.code !== 'tool_error' && e.code !== 'bad_request' && e.code !== 'upstream_error') throw e; }
+    if (!sheets.length) {
+      const r2 = await mcp.callTool(DRIVE, 'read_file_content', { fileId: g.sheet_id }, { cache: false });
+      const p = r2 && r2.payload, txt = p && typeof p === 'object' ? p.fileContent || p.content || '' : String(p || '');
+      sheets = mdSheets(txt || ((r2 && r2.content) || []).map(c => c.text || '').join('\n'));
+    }
+    if (!sheets.length) return await fail('הגיליון התקבל אבל לא נמצאו בו לשוניות של הסקר.');
+    const forms = configForms(sheets), patch = { drive_ok: true, last_try_at: nowISO() };
+    if (forms) patch.forms = Object.assign({}, g.forms, forms);
+    await importSheets(sheets, 'סנכרון מהגיליון', '', '', { drive: true, quiet: !manual, patch });
+  } catch (e) {
+    await fail((e && MCP_ERR[e.code]) || ('הסנכרון נכשל' + (e && e.message ? ': ' + String(e.message).slice(0, 120) : '')));
+  } finally { syncing = false; render(); }
+}
+let autoSyncT = null;
+function startAutoSync() {
+  if (autoSyncT) return;
+  const tick = () => { const g = F.google(); if (g.sheet_id && !document.hidden) syncDrive(false); };
+  setTimeout(tick, 1500); autoSyncT = setInterval(tick, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { const g = F.google(); if (g.sheet_id && (!g.last_try_at || Date.now() - new Date(g.last_try_at) > 60000)) syncDrive(false); } });
 }
 
 /* ---------- demo ---------- */
@@ -281,6 +371,13 @@ const FIELD_ACTIONS = {
     if (badUrl) return toast('כתובת לא תקינה עבור ' + badUrl + ' – נדרשת כתובת Google Forms', 'err');
     await Store.put('meta', Object.assign({}, g, { id: 'google', forms })); Store.log('כתובות סקר שביעות רצון עודכנו'); toast('הכתובות נשמרו');
   },
+  gSheet: async () => {
+    const raw = val('g-sheet'), id = sheetIdOf(raw), g = F.google();
+    if (raw && !id) return toast('קישור לא תקין – נדרש קישור ל-Google Sheets', 'err');
+    await Store.put('meta', Object.assign({}, g, { id: 'google', sheet_id: id, drive_ok: false, last_error: '' }));
+    Store.log(id ? 'הוגדר גיליון תשובות לסנכרון' : 'הוסר גיליון תשובות'); if (id) { startAutoSync(); syncDrive(true); } else toast('הגיליון הוסר');
+  },
+  gSync: () => syncDrive(true),
   frDemo: () => frDemo(),
   frDemoDel: () => openSheet('מחיקת תשובות דמה', '<p style="margin:0;font-weight:600">כל התשובות המסומנות DEMO יימחקו. תשובות אמיתיות לא יושפעו.</p>', { del: async () => {
       const ids = Store.list('survey').filter(s => s.demo).map(s => s.id);
@@ -310,6 +407,7 @@ function fieldReportData(kid, ym) {
 
 /* migrate data saved with the earlier kitchen ids (k1…k5) */
 async function migrateKitchens() {
+  startAutoSync();
   const legacy = Object.keys(Store.items).filter(k => { const o = Store.items[k]; return (o._t === 'kitchen' && LEGACY_KID[o.id]) || (o.kid && LEGACY_KID[o.kid]) || (o._t === 'budget' && LEGACY_KID[String(o.id).split('_')[0]]); });
   if (!legacy.length) return;
   for (const key of legacy) {
