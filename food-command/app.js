@@ -17,8 +17,8 @@ const pill = (txt, c) => `<span class="pill" style="background:${c};color:${fgOn
 const V = { view: 'home', param: null, sub: null, stack: [] };
 const ui = { taskFilter: 'open', taskKid: '', taskView: 'list', budgetYm: null, alertTab: 'new', calYm: null, calDay: null, eqFilter: 'open', search: '',
   reportType: 'יומי', reportScope: '', reportDay: null, reportYm: null, report: null };
-const TABS = [['home','בית','home'],['kitchens','מטבחים','chef'],['tasks','משימות','check'],['budget','תקציב','coin'],['field','דיווחים','flag'],['more','עוד','grid']];
-const TAB_OF = { home:'home', kitchens:'kitchens', kitchen:'kitchens', tasks:'tasks', budget:'budget', field:'field', freport:'field' };
+const TABS = [['home','בית','home'],['kitchens','מטבחים','chef'],['tasks','משימות','check'],['budget','תקציב','coin'],['field','משובים','flag'],['more','עוד','grid']];
+const TAB_OF = { home:'home', kitchens:'kitchens', kitchen:'kitchens', tasks:'tasks', budget:'budget', field:'field' };
 function go(view, param = null, sub = null) { V.stack.push([V.view, V.param, V.sub]); V.view = view; V.param = param; V.sub = sub; render(); window.scrollTo(0, 0); }
 function tab(view) { V.stack = []; V.view = view; V.param = null; V.sub = null; render(); window.scrollTo(0, 0); }
 function back() { const p = V.stack.pop() || ['home']; [V.view, V.param, V.sub] = [p[0], p[1] ?? null, p[2] ?? null]; render(); }
@@ -30,8 +30,8 @@ function goTarget(t) {
   else if (kind === 'event') { const e = Store.get('event', id); if (e) { ui.calYm = ymOf(e.date); ui.calDay = e.date; } go('calendar'); }
   else if (kind === 'kitchen') go('kitchen', id, sub || 'wf');
   else if (kind === 'budget') { ui.budgetYm = id; go('budget'); }
-  else if (kind === 'freport') openReport(id);
-  else if (kind === 'field') { fui.tab = id || 'list'; go('field'); }
+  else if (kind === 'survey') { go('field'); fui.tab = 'list'; render(); surveySheet(id); }
+  else if (kind === 'field') { fui.tab = id || 'sum'; go('field'); }
 }
 function toast(msg, kind) {
   const t = $('#toast'); t.textContent = msg; t.style.background = kind === 'err' ? C.red : kind === 'warn' ? C.orange : C.green; t.style.color = kind === 'err' ? '#fff' : C.navy;
@@ -68,7 +68,7 @@ function viewHome() {
   const week = calendarItems().filter(i => { const d = daysTo(i.date); return d >= 0 && d <= 7; }).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 5);
   const log = (Store.meta('log', { items: [] }).items || []).slice(0, 5);
   const d = new Date(); const dayName = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][d.getDay()];
-  const QA = [['משימה','newTask',C.blue,'plus'],['הוצאה','newExpense',C.green,'coin'],['אירוע','newEvent',C.orange,'cal'],['דוח יומי','dailyReport',C.purple,'doc'],['חוזה','newContract',C.teal,'file'],['דיווח שטח','newFReport',C.yellow,'flag']];
+  const QA = [['משימה','newTask',C.blue,'plus'],['הוצאה','newExpense',C.green,'coin'],['אירוע','newEvent',C.orange,'cal'],['דוח יומי','dailyReport',C.purple,'doc'],['חוזה','newContract',C.teal,'file'],['שביעות רצון','goSurvey',C.yellow,'flag']];
   return `${topbar('שלום סהר', { pre: dayName + ' · ' + d.getDate() + ' ב' + MONTHS[d.getMonth()], right: bell() })}${note()}
   <button class="tile" style="width:100%;background:var(--blue);gap:10px" data-a="go" data-v="budget">
     <span style="display:flex;justify-content:space-between;width:100%;font-size:14px;font-weight:800"><span>תקציב ${MONTHS[d.getMonth()]} · ${ks.length} מטבחים</span><span>פרטים ←</span></span>
@@ -323,7 +323,7 @@ function viewCalendar() {
 }
 
 /* ---------- REPORTS ---------- */
-const RTYPES = ['יומי','שבועי','חודשי','תקציב','כוח אדם','משימות','חוזים','ציוד','מטבח','דיווחי שטח'];
+const RTYPES = ['יומי','שבועי','חודשי','תקציב','כוח אדם','משימות','חוזים','ציוד','מטבח','שביעות רצון'];
 function buildReport() {
   const type = ui.reportType, kid = ui.reportScope, ks = D.kitchens().filter(k => !kid || k.id === kid), T = today();
   const day = ui.reportDay || T, ym = ui.reportYm || ymOf(T), S = [], K = [];
@@ -359,7 +359,7 @@ function buildReport() {
   else if (type === 'משימות') { title = 'דוח משימות'; period = dmy(T); const o = ts.filter(D.openTask); K.push(['פתוחות', o.length, C.purple], ['באיחור', o.filter(t => D.taskStatus(t) === 'באיחור').length, C.red], ['טופלו', ts.filter(t => t.status === 'טופלה').length, C.green]); S.push(taskTab(ts)); }
   else if (type === 'חוזים') { title = 'דוח חוזים'; period = dmy(T); S.push(conTab()); }
   else if (type === 'ציוד') { title = 'דוח ציוד ותקלות'; period = dmy(T); K.push(['פתוחות', eqs.filter(q => q.status !== 'הושלמה' && q.status !== 'בוטלה').length, C.purple]); S.push(eqTab(eqs)); }
-  else if (type === 'דיווחי שטח') { title = 'דוח דיווחי שטח'; period = monthName(ym); const fr = fieldReportData(kid, ym); K.push(...fr.kpis); S.push(...fr.sections); }
+  else if (type === 'שביעות רצון') { title = 'דוח שביעות רצון'; period = monthName(ym); const fr = fieldReportData(kid, ym); K.push(...fr.kpis); S.push(...fr.sections); }
   else { title = 'דוח מטבח'; period = monthName(ym); S.push(budTab(ym), wfTab(), taskTab(ts.filter(D.openTask)), conTab(), eqTab(eqs.filter(q => q.status !== 'הושלמה'))); }
   return { title, scope, period, kpis: K, sections: S, made: nowStamp() };
 }
@@ -373,7 +373,7 @@ function reportHTML(r, standalone) {
 }
 function viewReports() {
   const T = today(); ui.reportDay = ui.reportDay || T; ui.reportYm = ui.reportYm || ymOf(T);
-  const t = ui.reportType, needMonth = ['חודשי', 'תקציב', 'מטבח', 'דיווחי שטח'].includes(t), needDay = ['יומי', 'שבועי'].includes(t);
+  const t = ui.reportType, needMonth = ['חודשי', 'תקציב', 'מטבח', 'שביעות רצון'].includes(t), needDay = ['יומי', 'שבועי'].includes(t);
   const hist = (Store.meta('reports', { items: [] }).items || []).slice(0, 8);
   return `${topbar('דוחות', { back: true })}
   <button class="tile" data-a="dailyReport" style="width:100%;background:var(--purple)"><span class="l">פעולה מהירה</span><span style="font-size:20px;font-weight:900">דוח יומי בלחיצה אחת</span><span class="s">משימות דחופות, הוצאות היום, אירועים וכוח אדם</span></button>
@@ -389,14 +389,14 @@ function viewReports() {
 }
 
 /* ---------- SETTINGS / AUTOMATIONS ---------- */
-const RULES = [['taskLate','משימה באיחור'],['taskSoon','תג״ב מתקרב (לפי תזכורת המשימה)'],['taskStale','משימה שלא עודכנה'],['contract','חוזה לקראת סיום'],['budget','חריגה / ספי ניצול תקציב'],['budgetAvg','הוצאות מעל הממוצע'],['workforce','פער כוח אדם'],['birthday','יום הולדת מנהל מטבח'],['equip','תקלות ציוד פתוחות'],['field','דיווחי שטח: חדש, דחוף, חריגה מיעד, ממתין לאישור, עדכונים'],['missing','נתונים חסרים במטבח']];
+const RULES = [['taskLate','משימה באיחור'],['taskSoon','תג״ב מתקרב (לפי תזכורת המשימה)'],['taskStale','משימה שלא עודכנה'],['contract','חוזה לקראת סיום'],['budget','חריגה / ספי ניצול תקציב'],['budgetAvg','הוצאות מעל הממוצע'],['workforce','פער כוח אדם'],['birthday','יום הולדת מנהל מטבח'],['equip','תקלות ציוד פתוחות'],['field','סקר שביעות רצון: משוב חדש, דירוג נמוך, ממוצע מטבח נמוך'],['missing','נתונים חסרים במטבח']];
 function viewSettings() {
   const S = Store.settings(), num = (k, l, v) => `<label class="f">${l}<input type="number" inputmode="numeric" data-change="set" data-k="${k}" value="${esc(v)}"></label>`;
   return `${topbar('אוטומציות והגדרות', { back: true })}
   <div class="h2" style="margin-top:0">כללי אוטומציה</div>
   <div class="card">${RULES.map(([k, l]) => `<label class="check"><input type="checkbox" data-change="rule" data-k="${k}" ${S.rules[k] ? 'checked' : ''}>${l}</label>`).join('')}</div>
   <div class="h2">ספים</div>
-  <div class="card grid2">${num('wfOrange', 'פער כ״א – כתום מ', S.wfOrange)}${num('wfRed', 'פער כ״א – אדום מ', S.wfRed)}${num('budget', 'ספי ניצול תקציב %', S.budget.join(','))}${num('avgPct', 'מעל ממוצע ב-%', S.avgPct)}${num('staleDays', 'משימה לא עודכנה (ימים)', S.staleDays)}${num('birthdayDays', 'יום הולדת – ימים מראש', S.birthdayDays)}${num('contractDays', 'חוזים – ימים לפני סיום', S.contractDays.join(','))}</div>
+  <div class="card grid2">${num('wfOrange', 'פער כ״א – כתום מ', S.wfOrange)}${num('wfRed', 'פער כ״א – אדום מ', S.wfRed)}${num('budget', 'ספי ניצול תקציב %', S.budget.join(','))}${num('avgPct', 'מעל ממוצע ב-%', S.avgPct)}${num('staleDays', 'משימה לא עודכנה (ימים)', S.staleDays)}${num('svLow', 'שביעות רצון נמוכה מתחת ל', S.svLow || 3.5)}${num('birthdayDays', 'יום הולדת – ימים מראש', S.birthdayDays)}${num('contractDays', 'חוזים – ימים לפני סיום', S.contractDays.join(','))}</div>
   <p class="sub">ספים עם כמה ערכים – מופרדים בפסיק (למשל 80,90,100).</p>
   <div class="h2">סוגי משימות</div>
   <label class="f">מופרדים בפסיק<input data-change="set" data-k="taskTypes" value="${esc(S.taskTypes.join(', '))}"></label>
@@ -408,7 +408,7 @@ function viewSettings() {
   <div class="h2">אבטחת מידע</div>
   <div class="card sub" style="font-size:13px">בשלב הפיתוח והבדיקות יש להשתמש בנתוני דמה בלבד. אין להזין מידע מסווג או מבצעי בסביבה זו. לפני שימוש במידע אמיתי יש לקבל אישור מגורמי אבטחת המידע. המערכת לא מבקשת ולא שומרת סיסמת Apple ID או פרטי iCloud. ${Store.mode === 'db' ? 'הנתונים נשמרים בחשבון שלך ונראים רק לך.' : 'הנתונים נשמרים מקומית בדפדפן זה.'}</div>`;
 }
-const VIEWS = { field: viewField, freport: viewFReport, home: viewHome, kitchens: viewKitchens, kitchen: viewKitchen, tasks: viewTasks, budget: viewBudget, more: viewMore, alerts: viewAlerts, workforce: viewWorkforce, contracts: viewContracts, equipment: viewEquipment, calendar: viewCalendar, reports: viewReports, settings: viewSettings };
+const VIEWS = { field: viewField, home: viewHome, kitchens: viewKitchens, kitchen: viewKitchen, tasks: viewTasks, budget: viewBudget, more: viewMore, alerts: viewAlerts, workforce: viewWorkforce, contracts: viewContracts, equipment: viewEquipment, calendar: viewCalendar, reports: viewReports, settings: viewSettings };
 
 /* ---------- sheets (bottom dialogs) ---------- */
 const SH = { save: null, del: null, armed: false };
@@ -571,7 +571,7 @@ async function runSeed() {
   const list = seedData(); toast('טוען נתוני דמה…', 'warn');
   if (Store.mode === 'db') { for (let i = 0; i < list.length; i += 10) await Promise.all(list.slice(i, i + 10).map(([t, o]) => Store.put(t, o))); }
   else list.forEach(([t, o]) => Store.put(t, o));
-  if (!Store.list('report').some(r => r.demo)) await frDemo();
+  if (!Store.list('survey').some(r => r.demo)) await frDemo();
   await Store.log('נטענו נתוני דמה'); toast('נתוני הדמה נטענו'); tab('home');
 }
 async function wipeAll() {
@@ -582,7 +582,7 @@ async function wipeAll() {
 
 /* ---------- events ---------- */
 const QUICK = { newTask: b => taskSheet(null, { kid: b.dataset.kid }), newExpense: b => expenseSheet(null, { kid: b.dataset.kid, ym: b.dataset.ym }), newEvent: b => eventSheet(null, { date: b.dataset.date }),
-  newContract: b => contractSheet(null, { kid: b.dataset.kid }), newFReport: () => frSheet(), startEmpty: () => Store.put('meta', { id: 'started', at: today() }), newEquip: b => equipSheet(null, { kid: b.dataset.kid }),
+  newContract: b => contractSheet(null, { kid: b.dataset.kid }), goSurvey: () => tab('field'), startEmpty: () => Store.put('meta', { id: 'started', at: today() }), newEquip: b => equipSheet(null, { kid: b.dataset.kid }),
   dailyReport: () => { ui.reportType = 'יומי'; ui.reportDay = today(); ui.reportScope = ''; makeReport(); if (V.view !== 'reports') go('reports'); else render(); } };
 function makeReport() {
   ui.report = buildReport(); const h = Store.meta('reports', { id: 'reports', items: [] });
