@@ -15,6 +15,10 @@
 <div id="tabs"></div>
 <div id="sheet"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script>
+window.addEventListener('error',function(e){var a=document.getElementById('app');if(a&&/טוען/.test(a.textContent)){a.innerHTML='<div class="loading">אירעה שגיאה בטעינה. נסו לרענן את הדף.<br><small>'+String(e.message||'').replace(/[<>&]/g,'')+'</small></div>';}});
+setTimeout(function(){var a=document.getElementById('app');if(a&&a.textContent.trim()==='טוען…'){a.innerHTML='<div class="loading">הטעינה נמשכת זמן רב. נסו לרענן את הדף.</div>';}},20000);
+</script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

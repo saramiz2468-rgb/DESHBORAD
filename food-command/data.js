@@ -55,13 +55,13 @@ const Store = {
         const t = new Promise(r => setTimeout(() => r(null), 12000));
         db = await Promise.race([window.claude.use('db'), t]);
         user = db ? await Promise.race([window.claude.use('user'), t]) : null;
-        id = user ? await user.id() : null;
+        id = user ? await Promise.race([user.id(), t]) : null;
       }
     } catch (e) { db = null; }
     if (db && id) {
       this.mode = 'db';
       this.col = db.collection('data/users/' + id);
-      const timer = setTimeout(() => { if (!this.ready) { this.note = 'החיבור לשמירה איטי – מנסה שוב…'; this.emit(); } }, 10000);
+      const timer = setTimeout(() => { if (!this.ready) { this.ready = true; this.note = 'החיבור לשמירה איטי – הנתונים יתעדכנו כשהחיבור יחזור'; this.emit(); } }, 8000);
       this.col.onSnapshot(snap => {
         const items = {};
         snap.docs.forEach(d => { const v = d.data(); if (v) items[d.id] = Object.assign({}, v); });
