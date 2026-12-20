@@ -8,7 +8,7 @@ const IC = {
   plus:'M12 5v14M5 12h14', back:'M9 6l6 6-6 6', cal:'M3 5h18v16H3zM16 3v4M8 3v4M3 10h18', doc:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5',
   people:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9', tool:'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z',
   chart:'M3 3v18h18M7 15l4-4 3 3 5-6', bolt:'M13 2L3 14h9l-1 8 10-12h-9z', gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4',
-  search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3', file:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6'
+  flag:'M4 22V4M4 4h12l-2 4 2 4H4', search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3', file:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6'
 };
 const ic = (n, s = 22, w = 2.2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const pill = (txt, c) => `<span class="pill" style="background:${c};color:${fgOn(c)}">${esc(txt)}</span>`;
@@ -17,8 +17,8 @@ const pill = (txt, c) => `<span class="pill" style="background:${c};color:${fgOn
 const V = { view: 'home', param: null, sub: null, stack: [] };
 const ui = { taskFilter: 'open', taskKid: '', taskView: 'list', budgetYm: null, alertTab: 'new', calYm: null, calDay: null, eqFilter: 'open', search: '',
   reportType: 'יומי', reportScope: '', reportDay: null, reportYm: null, report: null };
-const TABS = [['home','בית','home'],['kitchens','מטבחים','chef'],['tasks','משימות','check'],['budget','תקציב','coin'],['more','עוד','grid']];
-const TAB_OF = { home:'home', kitchens:'kitchens', kitchen:'kitchens', tasks:'tasks', budget:'budget' };
+const TABS = [['home','בית','home'],['kitchens','מטבחים','chef'],['tasks','משימות','check'],['budget','תקציב','coin'],['field','דיווחים','flag'],['more','עוד','grid']];
+const TAB_OF = { home:'home', kitchens:'kitchens', kitchen:'kitchens', tasks:'tasks', budget:'budget', field:'field', freport:'field' };
 function go(view, param = null, sub = null) { V.stack.push([V.view, V.param, V.sub]); V.view = view; V.param = param; V.sub = sub; render(); window.scrollTo(0, 0); }
 function tab(view) { V.stack = []; V.view = view; V.param = null; V.sub = null; render(); window.scrollTo(0, 0); }
 function back() { const p = V.stack.pop() || ['home']; [V.view, V.param, V.sub] = [p[0], p[1] ?? null, p[2] ?? null]; render(); }
@@ -30,6 +30,8 @@ function goTarget(t) {
   else if (kind === 'event') { const e = Store.get('event', id); if (e) { ui.calYm = ymOf(e.date); ui.calDay = e.date; } go('calendar'); }
   else if (kind === 'kitchen') go('kitchen', id, sub || 'wf');
   else if (kind === 'budget') { ui.budgetYm = id; go('budget'); }
+  else if (kind === 'freport') openReport(id);
+  else if (kind === 'field') { fui.tab = id || 'list'; go('field'); }
 }
 function toast(msg, kind) {
   const t = $('#toast'); t.textContent = msg; t.style.background = kind === 'err' ? C.red : kind === 'warn' ? C.orange : C.green; t.style.color = kind === 'err' ? '#fff' : C.navy;
@@ -42,16 +44,16 @@ const note = () => Store.note ? `<div class="sub" style="background:var(--card2)
 /* ---------- render ---------- */
 function render() {
   const app = $('#app');
-  $('#tabs').innerHTML = '<nav aria-label="לשוניות ראשיות">' + TABS.map(([v, l, i]) => `<button class="${TAB_OF[V.view] === v || (v === 'more' && !TAB_OF[V.view]) ? 'on' : ''}" data-a="tab" data-v="${v}"><span>${ic(i)}</span>${l}</button>`).join('') + '</nav>';
+  $('#tabs').innerHTML = '<nav aria-label="לשוניות ראשיות">' + TABS.map(([v, l, i]) => `<button class="${TAB_OF[V.view] === v || (v === 'more' && !TAB_OF[V.view]) ? 'on' : ''}" data-a="tab" data-v="${v}"><span style="position:relative">${ic(i)}${v === 'field' && Store.ready && F.unseen() ? `<b class="badge" style="top:-4px;left:2px">${F.unseen()}</b>` : ''}</span>${l}</button>`).join('') + '</nav>';
   if (!Store.ready) { app.innerHTML = '<div class="loading">טוען נתונים…</div>'; return; }
-  if (!D.kitchens().length && V.view !== 'settings') { app.innerHTML = viewWelcome(); return; }
+  if (!Object.keys(Store.items).length && V.view !== 'settings') { app.innerHTML = viewWelcome(); return; }
   const fn = VIEWS[V.view] || VIEWS.home; app.innerHTML = fn();
   document.title = 'FOOD COMMAND';
 }
 function viewWelcome() {
   return `${topbar('FOOD COMMAND', { pre: 'מרכז שליטה – רמ״ד הסעדה' })}${note()}
-  <div class="tile" style="background:var(--blue)"><span class="l">ברוך הבא, סהר</span><span style="font-size:15px;font-weight:600">אין עדיין נתונים במערכת. אפשר לטעון נתוני דמה כדי לראות את המערכת עובדת, או להתחיל ריק ולהוסיף את 5 המטבחים.</span></div>
-  <div class="stack" style="margin-top:14px"><button class="big green" data-a="seed">טעינת נתוני דמה</button><button class="big ghost" data-a="newKitchen">התחלה ריקה – הוספת מטבח ראשון</button></div>
+  <div class="tile" style="background:var(--blue)"><span class="l">ברוך הבא, סהר</span><span style="font-size:15px;font-weight:600">אין עדיין נתונים במערכת. אפשר לטעון נתוני דמה כדי לראות את המערכת עובדת, או להתחיל ריק ולמלא את נתוני 5 המטבחים.</span></div>
+  <div class="stack" style="margin-top:14px"><button class="big green" data-a="seed">טעינת נתוני דמה</button><button class="big ghost" data-a="startEmpty">התחלה ריקה – 5 המטבחים בלי נתונים</button></div>
   <p class="sub" style="margin-top:14px">חשוב: בשלב הפיתוח יש להזין נתוני דמה בלבד. אין להזין מידע מסווג או מבצעי עד לאישור גורמי אבטחת המידע.</p>`;
 }
 
@@ -66,7 +68,7 @@ function viewHome() {
   const week = calendarItems().filter(i => { const d = daysTo(i.date); return d >= 0 && d <= 7; }).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 5);
   const log = (Store.meta('log', { items: [] }).items || []).slice(0, 5);
   const d = new Date(); const dayName = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][d.getDay()];
-  const QA = [['משימה','newTask',C.blue,'plus'],['הוצאה','newExpense',C.green,'coin'],['אירוע','newEvent',C.orange,'cal'],['דוח יומי','dailyReport',C.purple,'doc'],['חוזה','newContract',C.teal,'file'],['מטבח','newKitchen',C.yellow,'chef']];
+  const QA = [['משימה','newTask',C.blue,'plus'],['הוצאה','newExpense',C.green,'coin'],['אירוע','newEvent',C.orange,'cal'],['דוח יומי','dailyReport',C.purple,'doc'],['חוזה','newContract',C.teal,'file'],['דיווח שטח','newFReport',C.yellow,'flag']];
   return `${topbar('שלום סהר', { pre: dayName + ' · ' + d.getDate() + ' ב' + MONTHS[d.getMonth()], right: bell() })}${note()}
   <button class="tile" style="width:100%;background:var(--blue);gap:10px" data-a="go" data-v="budget">
     <span style="display:flex;justify-content:space-between;width:100%;font-size:14px;font-weight:800"><span>תקציב ${MONTHS[d.getMonth()]} · ${ks.length} מטבחים</span><span>פרטים ←</span></span>
@@ -108,7 +110,7 @@ function viewKitchens() {
   const ks = D.kitchens(), ym = ymOf(today());
   const diners = ks.reduce((s, k) => s + (+k.diners || 0), 0), emerg = ks.reduce((s, k) => s + (+k.emerg || 0), 0);
   const cost = Store.list('contract').filter(c => !D.contractState(c).ended).reduce((s, c) => s + (+c.cost || 0), 0);
-  return `${topbar('מטבחים', { right: `<button class="ibtn blue" data-a="newKitchen" aria-label="הוספת מטבח">${ic('plus', 24, 2.6)}</button>` })}${note()}
+  return `${topbar('מטבחים', { right: bell() })}${note()}
   <div class="grid3"><div class="card"><div class="sub">סועדים שגרה</div><b style="font-size:20px">${diners.toLocaleString('he-IL')}</b></div><div class="card"><div class="sub">סועדים חירום</div><b style="font-size:20px;color:#B79BFF">${emerg.toLocaleString('he-IL')}</b></div><div class="card"><div class="sub">חוזים בשנה</div><b style="font-size:20px">${kmoney(cost)}</b></div></div>
   <div class="gridk" style="margin-top:12px">${ks.map(k => {
     const a = D.allocTotal(k.id, ym), p = a ? D.spent(k.id, ym) / a * 100 : 0, g = D.wfGap(k), c = D.contractOf(k.id), fg = fgOn(k.color);
@@ -122,7 +124,7 @@ function viewKitchens() {
 /* ---------- KITCHEN PAGE ---------- */
 const KTABS = [['wf','כוח אדם'],['budget','תקציב'],['tasks','משימות'],['equip','ציוד'],['contract','חוזה'],['info','פרטים'],['history','היסטוריה']];
 function viewKitchen() {
-  const k = Store.get('kitchen', V.param); if (!k) { V.view = 'kitchens'; return viewKitchens(); }
+  const k = D.kitchen(V.param); if (!k) { V.view = 'kitchens'; return viewKitchens(); }
   const fg = fgOn(k.color), sub = V.sub || 'wf', chip = 'rgba(0,0,0,.16)', c = D.contractOf(k.id), ym = ymOf(today());
   let body = '';
   if (sub === 'wf') {
@@ -155,7 +157,7 @@ function viewKitchen() {
     const b = D.nextBirthday(k.managerBday);
     const rows = [['סוג מטבח', k.type], ['מנהל מטבח', k.manager || 'לא הוזן'], ['טלפון מנהל', k.phone || '—'], ['יום הולדת מנהל', b ? dm(b) + ' (בעוד ' + daysTo(b) + ' ימים)' : '—'], ['עובדי ספק', k.staff], ['סועדים בשגרה', k.diners], ['סועדים בחירום', k.emerg], ['חברה מפעילה', c ? c.company : '—'], ['סיום חוזה', c ? dmy(c.end) : '—'], ['עלות שנתית', c ? money(c.cost) : '—'], ['הערות', k.notes || '—']];
     body = `<div class="card stack" style="gap:0">${rows.map(([l, v]) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)"><span class="sub">${l}</span><b style="text-align:left">${esc(v ?? '—')}</b></div>`).join('')}</div>
-      <div class="stack" style="margin-top:12px"><button class="big" data-a="editKitchen" data-id="${esc(k.id)}">עריכת פרטי מטבח</button><button class="big ghost" data-a="delKitchen" data-id="${esc(k.id)}">מחיקת מטבח</button></div>`;
+      <div class="stack" style="margin-top:12px"><button class="big" data-a="editKitchen" data-id="${esc(k.id)}">עריכת פרטי מטבח</button></div>`;
   } else {
     const items = (Store.meta('log', { items: [] }).items || []).filter(l => l.text.includes(k.name));
     body = `<div class="card stack" style="gap:6px">${items.map(l => `<div style="display:flex;gap:10px;font-size:13px"><span class="sub" style="width:82px;flex:none">${esc(l.t)}</span><span>${esc(l.text)}</span></div>`).join('') || '<span class="sub">אין פעילות מתועדת</span>'}</div>`;
@@ -321,7 +323,7 @@ function viewCalendar() {
 }
 
 /* ---------- REPORTS ---------- */
-const RTYPES = ['יומי','שבועי','חודשי','תקציב','כוח אדם','משימות','חוזים','ציוד','מטבח'];
+const RTYPES = ['יומי','שבועי','חודשי','תקציב','כוח אדם','משימות','חוזים','ציוד','מטבח','דיווחי שטח'];
 function buildReport() {
   const type = ui.reportType, kid = ui.reportScope, ks = D.kitchens().filter(k => !kid || k.id === kid), T = today();
   const day = ui.reportDay || T, ym = ui.reportYm || ymOf(T), S = [], K = [];
@@ -357,6 +359,7 @@ function buildReport() {
   else if (type === 'משימות') { title = 'דוח משימות'; period = dmy(T); const o = ts.filter(D.openTask); K.push(['פתוחות', o.length, C.purple], ['באיחור', o.filter(t => D.taskStatus(t) === 'באיחור').length, C.red], ['טופלו', ts.filter(t => t.status === 'טופלה').length, C.green]); S.push(taskTab(ts)); }
   else if (type === 'חוזים') { title = 'דוח חוזים'; period = dmy(T); S.push(conTab()); }
   else if (type === 'ציוד') { title = 'דוח ציוד ותקלות'; period = dmy(T); K.push(['פתוחות', eqs.filter(q => q.status !== 'הושלמה' && q.status !== 'בוטלה').length, C.purple]); S.push(eqTab(eqs)); }
+  else if (type === 'דיווחי שטח') { title = 'דוח דיווחי שטח'; period = monthName(ym); const fr = fieldReportData(kid, ym); K.push(...fr.kpis); S.push(...fr.sections); }
   else { title = 'דוח מטבח'; period = monthName(ym); S.push(budTab(ym), wfTab(), taskTab(ts.filter(D.openTask)), conTab(), eqTab(eqs.filter(q => q.status !== 'הושלמה'))); }
   return { title, scope, period, kpis: K, sections: S, made: nowStamp() };
 }
@@ -370,7 +373,7 @@ function reportHTML(r, standalone) {
 }
 function viewReports() {
   const T = today(); ui.reportDay = ui.reportDay || T; ui.reportYm = ui.reportYm || ymOf(T);
-  const t = ui.reportType, needMonth = ['חודשי', 'תקציב', 'מטבח'].includes(t), needDay = ['יומי', 'שבועי'].includes(t);
+  const t = ui.reportType, needMonth = ['חודשי', 'תקציב', 'מטבח', 'דיווחי שטח'].includes(t), needDay = ['יומי', 'שבועי'].includes(t);
   const hist = (Store.meta('reports', { items: [] }).items || []).slice(0, 8);
   return `${topbar('דוחות', { back: true })}
   <button class="tile" data-a="dailyReport" style="width:100%;background:var(--purple)"><span class="l">פעולה מהירה</span><span style="font-size:20px;font-weight:900">דוח יומי בלחיצה אחת</span><span class="s">משימות דחופות, הוצאות היום, אירועים וכוח אדם</span></button>
@@ -386,7 +389,7 @@ function viewReports() {
 }
 
 /* ---------- SETTINGS / AUTOMATIONS ---------- */
-const RULES = [['taskLate','משימה באיחור'],['taskSoon','תג״ב מתקרב (לפי תזכורת המשימה)'],['taskStale','משימה שלא עודכנה'],['contract','חוזה לקראת סיום'],['budget','חריגה / ספי ניצול תקציב'],['budgetAvg','הוצאות מעל הממוצע'],['workforce','פער כוח אדם'],['birthday','יום הולדת מנהל מטבח'],['equip','תקלות ציוד פתוחות'],['missing','נתונים חסרים במטבח']];
+const RULES = [['taskLate','משימה באיחור'],['taskSoon','תג״ב מתקרב (לפי תזכורת המשימה)'],['taskStale','משימה שלא עודכנה'],['contract','חוזה לקראת סיום'],['budget','חריגה / ספי ניצול תקציב'],['budgetAvg','הוצאות מעל הממוצע'],['workforce','פער כוח אדם'],['birthday','יום הולדת מנהל מטבח'],['equip','תקלות ציוד פתוחות'],['field','דיווחי שטח: חדש, דחוף, חריגה מיעד, ממתין לאישור, עדכונים'],['missing','נתונים חסרים במטבח']];
 function viewSettings() {
   const S = Store.settings(), num = (k, l, v) => `<label class="f">${l}<input type="number" inputmode="numeric" data-change="set" data-k="${k}" value="${esc(v)}"></label>`;
   return `${topbar('אוטומציות והגדרות', { back: true })}
@@ -405,7 +408,7 @@ function viewSettings() {
   <div class="h2">אבטחת מידע</div>
   <div class="card sub" style="font-size:13px">בשלב הפיתוח והבדיקות יש להשתמש בנתוני דמה בלבד. אין להזין מידע מסווג או מבצעי בסביבה זו. לפני שימוש במידע אמיתי יש לקבל אישור מגורמי אבטחת המידע. המערכת לא מבקשת ולא שומרת סיסמת Apple ID או פרטי iCloud. ${Store.mode === 'db' ? 'הנתונים נשמרים בחשבון שלך ונראים רק לך.' : 'הנתונים נשמרים מקומית בדפדפן זה.'}</div>`;
 }
-const VIEWS = { home: viewHome, kitchens: viewKitchens, kitchen: viewKitchen, tasks: viewTasks, budget: viewBudget, more: viewMore, alerts: viewAlerts, workforce: viewWorkforce, contracts: viewContracts, equipment: viewEquipment, calendar: viewCalendar, reports: viewReports, settings: viewSettings };
+const VIEWS = { field: viewField, freport: viewFReport, home: viewHome, kitchens: viewKitchens, kitchen: viewKitchen, tasks: viewTasks, budget: viewBudget, more: viewMore, alerts: viewAlerts, workforce: viewWorkforce, contracts: viewContracts, equipment: viewEquipment, calendar: viewCalendar, reports: viewReports, settings: viewSettings };
 
 /* ---------- sheets (bottom dialogs) ---------- */
 const SH = { save: null, del: null, armed: false };
@@ -466,21 +469,20 @@ function expenseSheet(id, pre = {}) {
       del: e ? async () => { await Store.del('expense', e.id); Store.log('הוצאה נמחקה · ' + D.kname(e.kid)); toast('ההוצאה נמחקה'); return true; } : null });
 }
 function allocSheet(kid, ym) {
-  const k = Store.get('kitchen', kid); if (!k) return; const a = D.alloc(kid, ym);
+  const k = D.kitchen(kid); if (!k) return; const a = D.alloc(kid, ym);
   openSheet('הקצאה – ' + k.name, `<div class="sub">${monthName(ym)}${a.custom ? ' · הקצאה ייעודית לחודש' : ' · ברירת המחדל של המטבח'}</div>
     ${CATS.map(([c, cn]) => fld(cn + ' (₪)', inp('f-' + c, a[c], 'number', 'min="0" inputmode="numeric"'))).join('')}
     <label class="check"><input type="checkbox" id="f-def">לשמור גם כברירת מחדל לחודשים הבאים</label>`,
     { save: async () => {
         const b = {}; CATS.forEach(([c]) => b[c] = Math.max(0, +val('f-' + c) || 0));
-        if ($('#f-def').checked) await Store.put('kitchen', Object.assign({}, k, { budget: b }));
+        if ($('#f-def').checked) await Store.put('kitchen', Object.assign({}, Store.get('kitchen', kid) || { id: kid }, { budget: b }));
         await Store.put('budget', Object.assign({ id: kid + '_' + ym }, b)); Store.log('הקצאת תקציב ' + monthName(ym) + ' · ' + k.name); toast('ההקצאה נשמרה'); return true; },
       del: a.custom ? async () => { await Store.del('budget', kid + '_' + ym); toast('חזרה לברירת המחדל'); return true; } : null, delLabel: 'חזרה לברירת המחדל' });
 }
 function kitchenSheet(id) {
-  const k = id ? Store.get('kitchen', id) : null, used = D.kitchens().map(x => x.color);
-  const x = k || { id: uid(), name: '', type: 'מטבח מבשל', color: KCOLORS.find(c => !used.includes(c)) || C.blue, manager: '', phone: '', managerBday: '', staff: 0, diners: 0, emerg: 0, notes: '', wf: { keva: { std: 0, act: 0 }, hova: { std: 0, act: 0 }, aatz: { std: 0, act: 0 } }, budget: { atal: 0, miluim: 0, pikud: 0 }, order: Date.now() };
+  const x = D.kitchen(id); if (!x) return;
   const CM = Object.fromEntries(KCOLORS.map(c => [c, c]));
-  openSheet(k ? 'עריכת מטבח' : 'מטבח חדש', `${fld('שם המטבח', inp('f-name', x.name, 'text', 'maxlength="40"'))}
+  openSheet('עריכת ' + x.name, `<div class="sub">שם המטבח קבוע במערכת: <b style="color:#fff">${esc(x.name)}</b></div>
     <div class="grid2">${fld('סוג', sel('f-type', [['מטבח מבשל', 'מטבח מבשל'], ['מטבח מחלק', 'מטבח מחלק'], ['שלוחה', 'שלוחה']], x.type))}${fld('עובדי ספק', inp('f-staff', x.staff, 'number', 'min="0"'))}
     ${fld('סועדים בשגרה', inp('f-diners', x.diners, 'number', 'min="0"'))}${fld('סועדים בחירום', inp('f-emerg', x.emerg, 'number', 'min="0"'))}
     ${fld('מנהל מטבח', inp('f-manager', x.manager, 'text', 'maxlength="60"'))}${fld('טלפון', inp('f-phone', x.phone, 'tel', 'maxlength="20"'))}</div>
@@ -488,15 +490,8 @@ function kitchenSheet(id) {
     <div class="f">צבע<div class="opts" data-g="color" style="grid-template-columns:repeat(7,minmax(0,1fr))">${KCOLORS.map(c => `<button type="button" data-a="opt" data-v="${c}" class="${c === x.color ? 'on' : ''}" style="--c:${c};background:${c};min-height:40px;${c === x.color ? 'outline:3px solid #fff;outline-offset:2px' : ''}" aria-label="צבע"></button>`).join('')}</div></div>
     ${fld('הערות', `<textarea id="f-notes">${esc(x.notes)}</textarea>`)}`,
     { save: async () => {
-        const n = Object.assign({}, x, { name: val('f-name'), type: val('f-type'), staff: +val('f-staff') || 0, diners: +val('f-diners') || 0, emerg: +val('f-emerg') || 0, manager: val('f-manager'), phone: val('f-phone'), managerBday: val('f-bday') ? val('f-bday').slice(5) : '', color: optVal('color') || x.color, notes: val('f-notes') });
-        if (!n.name) return bad('חובה להזין שם מטבח');
-        await Store.put('kitchen', n); Store.log((k ? 'פרטי מטבח עודכנו: ' : 'מטבח נוסף: ') + n.name); toast('המטבח נשמר'); if (!k) setTimeout(() => go('kitchen', n.id, 'info'), 0); return true; } });
-}
-function delKitchenSheet(id) {
-  const k = Store.get('kitchen', id); if (!k) return;
-  const cnt = ['task', 'expense', 'contract', 'equip'].map(t => Store.list(t).filter(x => x.kid === id).length), [a, b, c, d] = cnt;
-  openSheet('מחיקת ' + k.name, `<p style="margin:0;font-weight:600">${a + b + c + d ? `למטבח משויכים ${a} משימות, ${b} הוצאות, ${c} חוזים ו-${d} פריטי ציוד. הם לא יימחקו ויסומנו "מטבח שנמחק".` : 'אין רשומות משויכות למטבח.'}</p><p class="sub" style="margin:0">לחיצה על "מחיקה" ואז אישור נוסף.</p>`,
-    { del: async () => { await Store.del('kitchen', id); Store.log('מטבח נמחק: ' + k.name); toast('המטבח נמחק'); V.stack = []; V.view = 'kitchens'; return true; }, delLabel: 'מחיקת המטבח' });
+        const n = Object.assign({}, Store.get('kitchen', id) || {}, { id, type: val('f-type'), staff: +val('f-staff') || 0, diners: +val('f-diners') || 0, emerg: +val('f-emerg') || 0, manager: val('f-manager'), phone: val('f-phone'), managerBday: val('f-bday') ? val('f-bday').slice(5) : '', color: optVal('color') || x.color, notes: val('f-notes') });
+        delete n.name; await Store.put('kitchen', n); Store.log('פרטי מטבח עודכנו: ' + x.name); toast('המטבח נשמר'); return true; } });
 }
 function contractSheet(id, pre = {}) {
   const c = id ? Store.get('contract', id) : null, T = today();
@@ -575,6 +570,7 @@ async function runSeed() {
   const list = seedData(); toast('טוען נתוני דמה…', 'warn');
   if (Store.mode === 'db') { for (let i = 0; i < list.length; i += 10) await Promise.all(list.slice(i, i + 10).map(([t, o]) => Store.put(t, o))); }
   else list.forEach(([t, o]) => Store.put(t, o));
+  if (!Store.list('report').some(r => r.demo)) await frDemo();
   await Store.log('נטענו נתוני דמה'); toast('נתוני הדמה נטענו'); tab('home');
 }
 async function wipeAll() {
@@ -585,7 +581,7 @@ async function wipeAll() {
 
 /* ---------- events ---------- */
 const QUICK = { newTask: b => taskSheet(null, { kid: b.dataset.kid }), newExpense: b => expenseSheet(null, { kid: b.dataset.kid, ym: b.dataset.ym }), newEvent: b => eventSheet(null, { date: b.dataset.date }),
-  newContract: b => contractSheet(null, { kid: b.dataset.kid }), newKitchen: () => kitchenSheet(null), newEquip: b => equipSheet(null, { kid: b.dataset.kid }),
+  newContract: b => contractSheet(null, { kid: b.dataset.kid }), newFReport: () => frSheet(), startEmpty: () => Store.put('meta', { id: 'started', at: today() }), newEquip: b => equipSheet(null, { kid: b.dataset.kid }),
   dailyReport: () => { ui.reportType = 'יומי'; ui.reportDay = today(); ui.reportScope = ''; makeReport(); if (V.view !== 'reports') go('reports'); else render(); } };
 function makeReport() {
   ui.report = buildReport(); const h = Store.meta('reports', { id: 'reports', items: [] });
@@ -595,6 +591,7 @@ document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-a]'); if (!b) { if (ev.target.id === 'sheet') closeSheet(); return; }
   const a = b.dataset.a, id = b.dataset.id, v = b.dataset.v;
   if (QUICK[a]) return QUICK[a](b);
+  if (FIELD_ACTIONS[a]) return FIELD_ACTIONS[a](b, ev);
   switch (a) {
     case 'tab': return tab(v);
     case 'go': return go(v);
@@ -610,7 +607,6 @@ document.addEventListener('click', async ev => {
     case 'equip': return equipSheet(id);
     case 'allocSheet': return allocSheet(id, b.dataset.ym);
     case 'editKitchen': return kitchenSheet(id);
-    case 'delKitchen': return delKitchenSheet(id);
     case 'taskFilter': ui.taskFilter = b.dataset.f; if (V.view !== 'tasks') return tab('tasks'); return render();
     case 'taskView': ui.taskView = v; return render();
     case 'budgetYm': ui.budgetYm = v; return render();
@@ -639,12 +635,14 @@ document.addEventListener('click', async ev => {
 });
 document.addEventListener('change', async ev => {
   const e = ev.target, w = e.dataset.wf, c = e.dataset.change;
+  if (e.dataset.fd) { fieldInput(e); return; }
   if (w) {
-    const k = Store.get('kitchen', V.param); if (!k) return; const [key, f] = w.split(':'), wf = JSON.parse(JSON.stringify(k.wf || {}));
+    const k = D.kitchen(V.param); if (!k) return; const [key, f] = w.split(':'), wf = JSON.parse(JSON.stringify(k.wf || {}));
     wf[key] = wf[key] || { std: 0, act: 0 }; wf[key][f] = Math.max(0, Math.round(+e.value || 0));
-    await Store.put('kitchen', Object.assign({}, k, { wf })); Store.log('כוח אדם עודכן · ' + k.name); return;
+    const base = Object.assign({}, Store.get('kitchen', k.id) || { id: k.id }, { wf }); delete base.name; await Store.put('kitchen', base); Store.log('כוח אדם עודכן · ' + k.name); return;
   }
   if (!c) return;
+  if (FIELD_CHANGE[c]) return FIELD_CHANGE[c](e);
   const S = JSON.parse(JSON.stringify(Store.settings())); const saveS = async () => { await Store.put('meta', Object.assign(S, { id: 'settings' })); toast('ההגדרה נשמרה'); };
   if (c === 'taskKid') { ui.taskKid = e.value; render(); }
   else if (c === 'budgetYm') { if (e.value) { ui.budgetYm = e.value; render(); } }
@@ -669,11 +667,12 @@ document.addEventListener('change', async ev => {
     e.value = '';
   }
 });
-document.addEventListener('input', ev => { if (ev.target.dataset.input === 'search') { ui.search = ev.target.value; const r = $('#searchRes'); if (r) r.innerHTML = searchResults(); } });
+document.addEventListener('input', ev => { if (fieldInput(ev.target)) return; if (ev.target.dataset.input === 'search') { ui.search = ev.target.value; const r = $('#searchRes'); if (r) r.innerHTML = searchResults(); } });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#sheet').classList.contains('open')) closeSheet(); });
 
 /* ---------- boot ---------- */
 {
   let raf = 0; Store.on(() => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const ae = document.activeElement; if (ae && ae.closest && ae.closest('#app') && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) { const id = ae.id; render(); if (id) { const n = document.getElementById(id); if (n) n.focus(); } } else render(); }); });
+  let migrated = false; Store.on(() => { if (!migrated && Store.ready && !Store.note.includes('איטי')) { migrated = true; migrateKitchens(); } });
   render(); Store.init();
 }

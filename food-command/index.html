@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>FOOD COMMAND</title>
-<meta name="claude:search" content="אפליקציית מרכז שליטה לניהול הסעדה: חמישה מטבחים, תקציב לפי חודשים, משימות עם תג״ב, כוח אדם, חוזים, ציוד, יומן, התראות ודוחות. עיצוב אפליקציה כהה עם צבעים חזקים ולשוניות תחתונות, בעברית. Catering operations dashboard app.">
+<meta name="claude:search" content="אפליקציית מרכז שליטה לניהול הסעדה: חמישה מטבחים, תקציב לפי חודשים, משימות עם תג״ב, כוח אדם, חוזים, ציוד, יומן, התראות, דוחות ודיווחי תקלות מהשטח בקודי QR. עיצוב אפליקציה כהה עם צבעים חזקים ולשוניות תחתונות, בעברית. Catering operations dashboard app.">
 <meta name="theme-color" content="#0E1A36">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800;900&display=swap">
@@ -19,7 +19,10 @@
 window.addEventListener('error',function(e){var a=document.getElementById('app');if(a&&/טוען/.test(a.textContent)){a.innerHTML='<div class="loading">אירעה שגיאה בטעינה. נסו לרענן את הדף.<br><small>'+String(e.message||'').replace(/[<>&]/g,'')+'</small></div>';}});
 setTimeout(function(){var a=document.getElementById('app');if(a&&a.textContent.trim()==='טוען…'){a.innerHTML='<div class="loading">הטעינה נמשכת זמן רב. נסו לרענן את הדף.</div>';}},20000);
 </script>
+<script src="vendor/qrcode.js"></script>
+<script src="gs.js"></script>
 <script src="data.js"></script>
+<script src="field.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

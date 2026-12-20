@@ -30,11 +30,15 @@ const TASK_ST = { 'חדשה':C.purple, 'בטיפול':C.blue, 'ממתינה':C.o
 const EQ_ST = { 'חדשה':C.purple, 'בטיפול':C.blue, 'ממתינה':C.orange, 'הושלמה':C.green, 'בוטלה':C.gray };
 const CON_ST = ['פעיל','ממתין לחידוש','הסתיים','בוטל'];
 const WF = [['keva','קבע'],['hova','חובה'],['aatz','אע״צ']];
+/* the five kitchens – single source of truth for names and ids across the system */
+const KITCHENS = [['north','צפון','#2F6BFF'],['center','מרכז','#22D3EE'],['center_branch','שלוחת מרכז','#7C3AED'],['jerusalem','ירושלים','#FF8A1F'],['south','דרום','#E5243B']];
+const KITCHEN_IDS = KITCHENS.map(k => k[0]);
+const LEGACY_KID = { k1: 'north', k2: 'center', k3: 'center_branch', k4: 'jerusalem', k5: 'south' };
 const KCOLORS = [C.blue, C.teal, C.purple, C.orange, C.red, C.green, C.yellow];
 
 const DEFAULT_SETTINGS = {
   wfOrange: 2, wfRed: 5, budget: [80, 90, 100], avgPct: 15, staleDays: 14, birthdayDays: 7, contractDays: [90, 60, 30, 0],
-  rules: { taskLate: true, taskSoon: true, taskStale: true, contract: true, budget: true, budgetAvg: true, workforce: true, birthday: true, equip: true, missing: true },
+  rules: { taskLate: true, taskSoon: true, taskStale: true, contract: true, budget: true, budgetAvg: true, workforce: true, birthday: true, equip: true, missing: true, field: true },
   taskTypes: ['תפעולי','ביקורת','כוח אדם','רכש','תשתיות','כללי']
 };
 
@@ -99,11 +103,11 @@ const Store = {
 function seedData() {
   const T = today(), ym = ymOf(T), out = [];
   const K = [
-    ['k1','מטבח צפון',C.blue,'מטבח מבשל','[מנהל דמה א]','03-14',16,1200,1800,{keva:[8,5],hova:[10,9],aatz:[3,2]},{atal:130000,miluim:40000,pikud:40000}],
-    ['k2','מטבח מרכז',C.teal,'מטבח מבשל','[מנהל דמה ב]',T.slice(5,10)==='12-31'?'01-01':addDays(T,1).slice(5,10),18,1600,2300,{keva:[9,9],hova:[12,11],aatz:[4,4]},{atal:180000,miluim:60000,pikud:40000}],
-    ['k3','שלוחת מרכז',C.purple,'מטבח מחלק','[מנהל דמה ג]','07-02',9,800,1200,{keva:[4,3],hova:[6,5],aatz:[2,1]},{atal:90000,miluim:30000,pikud:20000}],
-    ['k4','מטבח ירושלים',C.orange,'מטבח מבשל','[מנהל דמה ד]','10-22',10,900,1400,{keva:[10,5],hova:[8,5],aatz:[2,2]},{atal:100000,miluim:40000,pikud:20000}],
-    ['k5','מטבח דרום',C.red,'מטבח מבשל','','05-09',9,1100,1700,{keva:[6,4],hova:[8,3],aatz:[2,2]},{atal:80000,miluim:35000,pikud:15000}]
+    ['north','צפון',C.blue,'מטבח מבשל','[מנהל דמה א]','03-14',16,1200,1800,{keva:[8,5],hova:[10,9],aatz:[3,2]},{atal:130000,miluim:40000,pikud:40000}],
+    ['center','מרכז',C.teal,'מטבח מבשל','[מנהל דמה ב]',T.slice(5,10)==='12-31'?'01-01':addDays(T,1).slice(5,10),18,1600,2300,{keva:[9,9],hova:[12,11],aatz:[4,4]},{atal:180000,miluim:60000,pikud:40000}],
+    ['center_branch','שלוחת מרכז',C.purple,'מטבח מחלק','[מנהל דמה ג]','07-02',9,800,1200,{keva:[4,3],hova:[6,5],aatz:[2,1]},{atal:90000,miluim:30000,pikud:20000}],
+    ['jerusalem','ירושלים',C.orange,'מטבח מבשל','[מנהל דמה ד]','10-22',10,900,1400,{keva:[10,5],hova:[8,5],aatz:[2,2]},{atal:100000,miluim:40000,pikud:20000}],
+    ['south','דרום',C.red,'מטבח מבשל','','05-09',9,1100,1700,{keva:[6,4],hova:[8,3],aatz:[2,2]},{atal:80000,miluim:35000,pikud:15000}]
   ];
   K.forEach(([id,name,color,type,manager,bday,staff,diners,emerg,wf,budget]) => {
     const w = {}; Object.keys(wf).forEach(k => w[k] = { std: wf[k][0], act: wf[k][1] });
@@ -124,35 +128,36 @@ function seedData() {
     });
   });
   const t = (id, title, kid, owner, type, pri, off, status, notes) => ['task', { id, title, kid, owner, type, pri, due: addDays(T, off), status, rem: 1, notes: notes || '', created: addDays(T, -10), updated: addDays(T, off < 0 ? -6 : -1), hist: [{ t: dm(addDays(T, -10)), text: 'נוצרה' }] }];
-  out.push(t('t1','סקר כשירות מטבח','k1','קצין תפעול','ביקורת','קריטית',-4,'בטיפול','לתאם עם מנהל המטבח'));
-  out.push(t('t2','החלפת מקרר חדר קירור','k5','אחזקה','תשתיות','קריטית',0,'בטיפול'));
-  out.push(t('t3','אישור תפריט חירום','k4','דיאטנית','תפעולי','גבוהה',1,'חדשה'));
-  out.push(t('t4','ביקורת תברואה רבעונית','k2','קצין תברואה','ביקורת','גבוהה',2,'ממתינה'));
-  out.push(t('t5','חידוש חוזה מזון פלוס','k1','רכש','רכש','גבוהה',4,'ממתינה','חוזה מסתיים בקרוב'));
-  out.push(t('t6','עדכון מצבת אע״צ','k3','שלישות','כוח אדם','בינונית',8,'בטיפול'));
+  out.push(t('t1','סקר כשירות מטבח','north','קצין תפעול','ביקורת','קריטית',-4,'בטיפול','לתאם עם מנהל המטבח'));
+  out.push(t('t2','החלפת מקרר חדר קירור','south','אחזקה','תשתיות','קריטית',0,'בטיפול'));
+  out.push(t('t3','אישור תפריט חירום','jerusalem','דיאטנית','תפעולי','גבוהה',1,'חדשה'));
+  out.push(t('t4','ביקורת תברואה רבעונית','center','קצין תברואה','ביקורת','גבוהה',2,'ממתינה'));
+  out.push(t('t5','חידוש חוזה מזון פלוס','north','רכש','רכש','גבוהה',4,'ממתינה','חוזה מסתיים בקרוב'));
+  out.push(t('t6','עדכון מצבת אע״צ','center_branch','שלישות','כוח אדם','בינונית',8,'בטיפול'));
   out.push(t('t7','סיכום שנתי למפקד','','סהר','כללי','בינונית',10,'חדשה'));
-  out.push(t('t8','הדרכת בטיחות מזון','k5','מנהל מטבח','תפעולי','נמוכה',-10,'טופלה'));
+  out.push(t('t8','הדרכת בטיחות מזון','south','מנהל מטבח','תפעולי','נמוכה',-10,'טופלה'));
   const c = (id, kid, company, startOff, endOff, cost, status) => ['contract', { id, kid, company, num: '', start: addDays(T, startOff), end: addDays(T, endOff), cost, status, notes: '' }];
-  out.push(c('c1','k1','מזון פלוס בע״מ',-1066,29,1400000,'ממתין לחידוש'));
-  out.push(c('c2','k2','קולינר שירותי הסעדה',-1049,46,2100000,'פעיל'));
-  out.push(c('c3','k5','טעם השדה',-669,61,900000,'פעיל'));
-  out.push(c('c4','k3','שף-ליין',-1007,87,1200000,'פעיל'));
-  out.push(c('c5','k4','מזון פלוס בע״מ',-445,284,1300000,'פעיל'));
-  out.push(['equip', { id: 'q1', kid: 'k5', kind: 'קירור', desc: 'מקרר חדר קירור לא מגיע לטמפרטורה', opened: addDays(T, -4), owner: 'אחזקה', due: addDays(T, -1), pri: 'קריטית', status: 'בטיפול', cost: 18000, notes: '' }]);
-  out.push(['equip', { id: 'q2', kid: 'k1', kind: 'מדיח כלים', desc: 'בקשה למדיח כלים תעשייתי חדש', opened: addDays(T, -12), owner: 'רכש', due: addDays(T, 20), pri: 'בינונית', status: 'ממתינה', cost: 38000, notes: '' }]);
-  out.push(['equip', { id: 'q3', kid: 'k2', kind: 'תנור', desc: 'החלפת אטם בתנור קומבי', opened: addDays(T, -20), owner: 'אחזקה', due: addDays(T, -14), pri: 'נמוכה', status: 'הושלמה', cost: 900, notes: '' }]);
-  out.push(['event', { id: 'v1', title: 'ביקור שטח – מטבח מרכז', date: addDays(T, 1), time: '09:30', kind: 'ביקור שטח', rem: 1, kid: 'k2' }]);
+  out.push(c('c1','north','מזון פלוס בע״מ',-1066,29,1400000,'ממתין לחידוש'));
+  out.push(c('c2','center','קולינר שירותי הסעדה',-1049,46,2100000,'פעיל'));
+  out.push(c('c3','south','טעם השדה',-669,61,900000,'פעיל'));
+  out.push(c('c4','center_branch','שף-ליין',-1007,87,1200000,'פעיל'));
+  out.push(c('c5','jerusalem','מזון פלוס בע״מ',-445,284,1300000,'פעיל'));
+  out.push(['equip', { id: 'q1', kid: 'south', kind: 'קירור', desc: 'מקרר חדר קירור לא מגיע לטמפרטורה', opened: addDays(T, -4), owner: 'אחזקה', due: addDays(T, -1), pri: 'קריטית', status: 'בטיפול', cost: 18000, notes: '' }]);
+  out.push(['equip', { id: 'q2', kid: 'north', kind: 'מדיח כלים', desc: 'בקשה למדיח כלים תעשייתי חדש', opened: addDays(T, -12), owner: 'רכש', due: addDays(T, 20), pri: 'בינונית', status: 'ממתינה', cost: 38000, notes: '' }]);
+  out.push(['equip', { id: 'q3', kid: 'center', kind: 'תנור', desc: 'החלפת אטם בתנור קומבי', opened: addDays(T, -20), owner: 'אחזקה', due: addDays(T, -14), pri: 'נמוכה', status: 'הושלמה', cost: 900, notes: '' }]);
+  out.push(['event', { id: 'v1', title: 'ביקור שטח – מרכז', date: addDays(T, 1), time: '09:30', kind: 'ביקור שטח', rem: 1, kid: 'center' }]);
   out.push(['event', { id: 'v2', title: 'ישיבת ספקים רבעונית', date: addDays(T, 2), time: '11:00', kind: 'ישיבה', rem: 1, kid: '' }]);
-  out.push(['event', { id: 'v3', title: 'ביקורת מטבח ירושלים', date: addDays(T, 9), time: '10:00', kind: 'ביקורת', rem: 1, kid: 'k4' }]);
+  out.push(['event', { id: 'v3', title: 'ביקורת במטבח ירושלים', date: addDays(T, 9), time: '10:00', kind: 'ביקורת', rem: 1, kid: 'jerusalem' }]);
   out.push(['meta', Object.assign({ id: 'settings' }, JSON.parse(JSON.stringify(DEFAULT_SETTINGS)))]);
   return out;
 }
 
 /* ---------- derived data ---------- */
 const D = {
-  kitchens() { return Store.list('kitchen').sort((a, b) => (a.order ?? a.id).toString().localeCompare((b.order ?? b.id).toString())); },
-  kname(kid) { const k = Store.get('kitchen', kid); return k ? k.name : (kid ? 'מטבח שנמחק' : 'כללית'); },
-  kcolor(kid) { const k = Store.get('kitchen', kid); return k ? k.color : C.mute; },
+  kitchens() { return KITCHENS.map(([id, name, color]) => Object.assign({ type: 'מטבח מבשל', manager: '', managerBday: '', phone: '', staff: 0, diners: 0, emerg: 0, notes: '', wf: {}, budget: {} }, Store.get('kitchen', id) || {}, { id, name, color: (Store.get('kitchen', id) || {}).color || color })); },
+  kitchen(id) { return this.kitchens().find(k => k.id === id) || null; },
+  kname(kid) { const k = KITCHENS.find(x => x[0] === kid); return k ? k[1] : (kid ? 'לא ידוע' : 'כללית'); },
+  kcolor(kid) { const k = kid && D.kitchen(kid); return k ? k.color : C.mute; },
   taskStatus(t) { return (t.status !== 'טופלה' && t.status !== 'מבוטלת' && t.due && daysTo(t.due) < 0) ? 'באיחור' : t.status; },
   openTask(t) { return t.status !== 'טופלה' && t.status !== 'מבוטלת'; },
   tasks() { return Store.list('task').sort((a, b) => (a.due || '9').localeCompare(b.due || '9')); },
@@ -214,6 +219,7 @@ function computeAlerts() {
     if (q.status === 'הושלמה' || q.status === 'בוטלה') return; const dl = q.due ? daysTo(q.due) : 1;
     add('equip-' + q.id + '-' + (dl < 0 ? 'late' : 'open'), dl < 0 || q.pri === 'קריטית' ? 'גבוהה' : 'בינונית', 'ציוד', (dl < 0 ? 'תקלה באיחור: ' : 'תקלה פתוחה: ') + q.kind, D.kname(q.kid) + ' · ' + q.desc, ['equip', q.id]);
   });
+  if (R.field && typeof fieldAlerts === 'function') fieldAlerts(add);
   const order = { 'קריטית': 0, 'גבוהה': 1, 'בינונית': 2, 'מידע': 3 };
   return out.sort((a, b) => order[a.level] - order[b.level]);
 }
