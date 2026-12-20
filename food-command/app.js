@@ -32,6 +32,7 @@ function goTarget(t) {
   else if (kind === 'budget') { ui.budgetYm = id; go('budget'); }
   else if (kind === 'survey') { go('field'); fui.tab = 'list'; render(); surveySheet(id); }
   else if (kind === 'field') { fui.tab = id || 'sum'; go('field'); }
+  else if (kind === 'svsetup') go('svsetup');
 }
 function toast(msg, kind) {
   const t = $('#toast'); t.textContent = msg; t.style.background = kind === 'err' ? C.red : kind === 'warn' ? C.orange : C.green; t.style.color = kind === 'err' ? '#fff' : C.navy;
@@ -398,6 +399,8 @@ function viewSettings() {
   <div class="h2">ספים</div>
   <div class="card grid2">${num('wfOrange', 'פער כ״א – כתום מ', S.wfOrange)}${num('wfRed', 'פער כ״א – אדום מ', S.wfRed)}${num('budget', 'ספי ניצול תקציב %', S.budget.join(','))}${num('avgPct', 'מעל ממוצע ב-%', S.avgPct)}${num('staleDays', 'משימה לא עודכנה (ימים)', S.staleDays)}${num('svLow', 'שביעות רצון נמוכה מתחת ל', S.svLow || 3.5)}${num('birthdayDays', 'יום הולדת – ימים מראש', S.birthdayDays)}${num('contractDays', 'חוזים – ימים לפני סיום', S.contractDays.join(','))}</div>
   <p class="sub">ספים עם כמה ערכים – מופרדים בפסיק (למשל 80,90,100).</p>
+  <div class="h2">סקר שביעות רצון</div>
+  <button class="big ghost" data-a="go" data-v="svsetup" style="width:100%">חיבור הסקר – גיליון Google, כתובות, ייבוא ידני</button>
   <div class="h2">סוגי משימות</div>
   <label class="f">מופרדים בפסיק<input data-change="set" data-k="taskTypes" value="${esc(S.taskTypes.join(', '))}"></label>
   <div class="h2">גיבוי ונתונים</div>
@@ -408,7 +411,7 @@ function viewSettings() {
   <div class="h2">אבטחת מידע</div>
   <div class="card sub" style="font-size:13px">בשלב הפיתוח והבדיקות יש להשתמש בנתוני דמה בלבד. אין להזין מידע מסווג או מבצעי בסביבה זו. לפני שימוש במידע אמיתי יש לקבל אישור מגורמי אבטחת המידע. המערכת לא מבקשת ולא שומרת סיסמת Apple ID או פרטי iCloud. ${Store.mode === 'db' ? 'הנתונים נשמרים בחשבון שלך ונראים רק לך.' : 'הנתונים נשמרים מקומית בדפדפן זה.'}</div>`;
 }
-const VIEWS = { field: viewField, home: viewHome, kitchens: viewKitchens, kitchen: viewKitchen, tasks: viewTasks, budget: viewBudget, more: viewMore, alerts: viewAlerts, workforce: viewWorkforce, contracts: viewContracts, equipment: viewEquipment, calendar: viewCalendar, reports: viewReports, settings: viewSettings };
+const VIEWS = { field: viewField, home: viewHome, kitchens: viewKitchens, kitchen: viewKitchen, tasks: viewTasks, budget: viewBudget, more: viewMore, alerts: viewAlerts, workforce: viewWorkforce, contracts: viewContracts, equipment: viewEquipment, calendar: viewCalendar, reports: viewReports, settings: viewSettings, svsetup: viewSvSetup };
 
 /* ---------- sheets (bottom dialogs) ---------- */
 const SH = { save: null, del: null, armed: false };

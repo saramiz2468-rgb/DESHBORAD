@@ -35,18 +35,29 @@ function fieldAlerts(add) {
     const list = F.all().filter(s => s.kitchen_id === k.id && String(s.submitted_at).slice(0, 7) === ym), a = F.avg(list, 'overall');
     if (list.length >= 5 && a != null && a < th) add('sv-avg-' + k.id + '-' + ym, 'גבוהה', M, 'שביעות רצון נמוכה – ' + k.name, 'ממוצע כללי ' + a.toFixed(1) + ' החודש (' + list.length + ' משיבים)', ['field', 'sum']);
   });
-  const g = F.google(); if (g.failed_rows > 0) add('sv-sync-' + g.last_sync_at, 'בינונית', M, g.failed_rows + ' שורות לא נקלטו בייבוא', g.last_error || 'בדקו את קובץ הייבוא', ['field', 'google']);
+  const g = F.google(); if (g.failed_rows > 0) add('sv-sync-' + g.last_sync_at, 'בינונית', M, g.failed_rows + ' שורות לא נקלטו בייבוא', g.last_error || 'בדקו את קובץ הייבוא', ['svsetup']);
 }
 
 /* ---------- views ---------- */
-const FTABS = [['sum', 'סיכום'], ['list', 'משובים'], ['qr', 'קודי QR'], ['google', 'חיבור Google']];
+const FTABS = [['sum', 'סיכום'], ['list', 'משובים'], ['qr', 'קודי QR']];
 const fui = { tab: 'sum', range: 'month', ym: '', kid: '', tkid: '', onlyText: true, st: '', q: '' };
 function viewField() {
   const demo = Store.list('survey').some(s => s.demo), st = F.status(), n = F.unseen();
   return `${topbar('משובים', { pre: SV_TITLE, right: bell() })}
-  ${demo || st === 'demo' ? `<div class="card" style="background:#3A2A08;border:2px solid var(--yellow);padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:700"><b style="color:var(--yellow)">DEMO</b> · ${st === 'demo' ? 'כתובות הסקרים עדיין לא הוזנו. ' : ''}${demo ? 'מוצגות תשובות דמה שאינן אמיתיות.' : ''}</div>` : ''}
+  ${demo || st === 'demo' ? `<div class="card" style="background:#3A2A08;border:2px solid var(--yellow);padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:700"><b style="color:var(--yellow)">DEMO</b> · ${st === 'demo' ? 'גיליון התשובות עדיין לא חובר. ' : ''}${demo ? 'מוצגות תשובות דמה שאינן אמיתיות.' : ''}</div>` : ''}
   <div class="hs" style="margin-bottom:14px"><div class="seg" style="flex:none">${FTABS.map(([id, l]) => `<button class="${fui.tab === id ? 'on' : ''}" data-a="fTab" data-v="${id}">${l}${id === 'list' && n ? ' (' + n + ')' : ''}</button>`).join('')}</div></div>
-  ${({ sum: fSum, list: fList, qr: fQR, google: fGoogle })[fui.tab]()}`;
+  ${syncLine()}
+  ${({ sum: fSum, list: fList, qr: fQR })[fui.tab] ? ({ sum: fSum, list: fList, qr: fQR })[fui.tab]() : fSum()}`;
+}
+function syncLine() {
+  const g = F.google(); if (!g.sheet_id) return '';
+  const err = !g.drive_ok && g.last_error;
+  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 0 12px;font-size:13px;font-weight:700">
+    <span style="color:${err ? '#FF6B7D' : 'var(--sub)'}">${err ? 'הסנכרון מהגיליון נכשל · ' + esc(g.last_error) : 'מתעדכן אוטומטית מהגיליון' + (g.last_sync_at ? ' · עודכן ' + fdt(g.last_sync_at) : '')}</span>
+    <button class="ghost" style="flex:none;padding:6px 12px;border-radius:10px;font-weight:800" data-a="gSync">${syncing ? 'מסנכרן…' : 'רענון'}</button></div>`;
+}
+function viewSvSetup() {
+  return `${topbar('חיבור הסקר', { back: true, pre: SV_TITLE })}${fGoogle()}`;
 }
 function rangeBar() {
   return `<div class="grid2" style="margin-bottom:12px"><label class="f">תקופה<select id="sv-range" data-change="fSel" data-g="range">${[['month', 'חודש'], ['90', '90 יום'], ['all', 'הכל']].map(([v, l]) => `<option value="${v}" ${fui.range === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -123,7 +134,7 @@ function fQR() {
   <div class="gridk">${D.kitchens().map(k => { const url = g.forms[k.id]; return `<div class="card stack" style="gap:10px;border-top:6px solid ${k.color}">
     <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">${esc(k.name)}</b>${url ? pill('מחובר לסקר', C.green) : pill('DEMO', C.yellow)}</div>
     <div style="background:#fff;border-radius:16px;padding:10px;max-width:220px;width:100%;align-self:center;position:relative">${qrSvg(qrPayload(k.id))}${url ? '' : '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:30px;color:#E5243B;transform:rotate(-18deg)">DEMO</span>'}</div>
-    <div class="sub" style="word-break:break-all;font-size:12px">${url ? esc(url) : 'לא הוזנה כתובת סקר – הקוד לא פותח סקר אמיתי. יש להזין כתובת בלשונית "חיבור Google".'}</div>
+    <div class="sub" style="word-break:break-all;font-size:12px">${url ? esc(url) : 'לא הוזנה כתובת סקר – הקוד לא פותח סקר אמיתי. יש לחבר את הגיליון ב"עוד ← אוטומציות והגדרות ← חיבור הסקר".'}</div>
     <div class="grid2"><button class="big ghost" data-a="qrOne" data-id="${k.id}">הורדת QR</button><button class="big ghost" data-a="qrSign" data-id="${k.id}">שלט להדפסה</button></div></div>`; }).join('')}</div>`;
 }
 function signHTML(ids) {
