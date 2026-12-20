@@ -437,7 +437,7 @@ function taskSheet(id, pre = {}) {
   openSheet(t ? 'עריכת משימה' : 'משימה חדשה', `
     ${late ? `<div class="pill" style="background:${C.red};color:#fff;align-self:flex-start;font-size:13px">באיחור ${-daysTo(t.due)} ימים</div>` : ''}
     ${fld('כותרת', inp('f-title', x.title, 'text', 'maxlength="140" placeholder="מה צריך לבצע?"'))}
-    <div class="grid2">${fld('מטבח', sel('f-kid', kOpts('כללית (לא משויכת)'), x.kid))}${fld('סוג', sel('f-type', S.taskTypes.map(v => [v, v]), x.type))}
+    <div class="grid2">${fld('מטבח', sel('f-kid', kOpts('כללית (לא משויכת)'), x.kid))}${fld('סוג (הקלדה חופשית)', inp('f-type', x.type, 'text', 'maxlength="40" list="f-types" placeholder="למשל: תפעולי" autocomplete="off"') + `<datalist id="f-types">${S.taskTypes.map(v => `<option value="${esc(v)}"></option>`).join('')}</datalist>`)}
     ${fld('אחראי', inp('f-owner', x.owner, 'text', 'maxlength="60"'))}${fld('תזכורת (ימים לפני)', inp('f-rem', x.rem, 'number', 'min="0" max="60" inputmode="numeric"'))}</div>
     ${fld('תג״ב – תאריך גמר ביצוע', inp('f-due', x.due, 'date'))}
     <div class="hs" style="margin:0">${[['היום', 0], ['מחר', 1], ['עוד 3 ימים', 3], ['שבוע', 7], ['שבועיים', 14], ['חודש', 30]].map(([l, n]) => `<button type="button" class="chip" data-a="dueQuick" data-v="${n}">${l}</button>`).join('')}</div>
@@ -452,6 +452,7 @@ function taskSheet(id, pre = {}) {
         if (!t) h.push({ t: s, text: 'נוצרה' });
         else { if (t.status !== n.status) h.push({ t: s, text: 'סטטוס: ' + t.status + ' ← ' + n.status }); if (t.due !== n.due) h.push({ t: s, text: 'תג״ב: ' + dmy(t.due) + ' ← ' + dmy(n.due) }); if (t.pri !== n.pri) h.push({ t: s, text: 'עדיפות: ' + n.pri }); if (h.length === (t.hist || []).length) h.push({ t: s, text: 'עודכנה' }); }
         n.hist = h.slice(-40); n.updated = today(); n.created = n.created || today();
+        if (n.type && !S.taskTypes.includes(n.type)) { const St = JSON.parse(JSON.stringify(Store.settings())); St.taskTypes = St.taskTypes.concat(n.type).slice(-30); await Store.put('meta', Object.assign(St, { id: 'settings' })); }
         await Store.put('task', n); Store.log((t ? 'משימה עודכנה: ' : 'משימה חדשה: ') + n.title + (n.kid ? ' · ' + D.kname(n.kid) : '')); toast('המשימה נשמרה'); return true; },
       del: t ? async () => { await Store.del('task', t.id); Store.log('משימה נמחקה: ' + t.title); toast('המשימה נמחקה'); return true; } : null });
 }
