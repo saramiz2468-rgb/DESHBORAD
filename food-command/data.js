@@ -37,8 +37,8 @@ const LEGACY_KID = { k1: 'north', k2: 'center', k3: 'center_branch', k4: 'jerusa
 const KCOLORS = [C.blue, C.teal, C.purple, C.orange, C.red, C.green, C.yellow];
 
 const DEFAULT_SETTINGS = {
-  wfOrange: 2, wfRed: 5, budget: [80, 90, 100], avgPct: 15, staleDays: 14, birthdayDays: 7, contractDays: [90, 60, 30, 0],
-  rules: { taskLate: true, taskSoon: true, taskStale: true, contract: true, budget: true, budgetAvg: true, workforce: true, birthday: true, equip: true, missing: true, field: true },
+  wfOrange: 2, wfRed: 5, staleDays: 14, birthdayDays: 7, contractDays: [90, 60, 30, 0],
+  rules: { taskLate: true, taskSoon: true, taskStale: true, contract: true, workforce: true, birthday: true, equip: true, missing: true, field: true },
   taskTypes: ['תפעולי','ביקורת','כוח אדם','רכש','תשתיות','כללי']
 };
 
@@ -109,23 +109,9 @@ function seedData() {
     ['jerusalem','ירושלים',C.orange,'מטבח מבשל','[מנהל דמה ד]','10-22',10,900,1400,{keva:[10,5],hova:[8,5],aatz:[2,2]},{atal:100000,miluim:40000,pikud:20000}],
     ['south','דרום',C.red,'מטבח מבשל','','05-09',9,1100,1700,{keva:[6,4],hova:[8,3],aatz:[2,2]},{atal:80000,miluim:35000,pikud:15000}]
   ];
-  K.forEach(([id,name,color,type,manager,bday,staff,diners,emerg,wf,budget]) => {
+  K.forEach(([id,name,color,type,manager,bday,staff,diners,emerg,wf]) => {
     const w = {}; Object.keys(wf).forEach(k => w[k] = { std: wf[k][0], act: wf[k][1] });
-    out.push(['kitchen', { id, name, color, type, manager, managerBday: bday, phone: '', staff, diners, emerg, wf: w, budget, notes: '' }]);
-  });
-  const F = [[.94,.9,.96,.97,1.0],[.97,.92,.95,.99,1.03],[.95,.93,.97,1.01,1.06]];
-  const dayOfMonth = Number(T.slice(8, 10));
-  const cur = [.71,.58,.66,.88,1.04].map(x => x * Math.min(1.05, Math.max(.25, dayOfMonth / 20)));
-  K.forEach((k, ki) => {
-    const tot = Object.values(k[10]).reduce((s, v) => s + v, 0);
-    [-3, -2, -1, 0].forEach((off, mi) => {
-      const m = addMonths(ym, off), f = off === 0 ? cur[ki] : F[mi][ki], total = Math.round(tot * f);
-      const parts = [['atal', .62, 6, 'חשבונית ספק חודשית'], ['miluim', .26, 14, 'השלמת מנות מילואים'], ['pikud', .12, 21, 'ארוחות אירוע פיקודי']];
-      parts.forEach(([cat, share, day, desc], pi) => {
-        const d = off === 0 ? Math.min(day, Math.max(1, dayOfMonth - 2 + pi)) : day;
-        out.push(['expense', { id: 'e' + ki + mi + pi, kid: k[0], cat, date: m + '-' + pad(d), amount: Math.round(total * share), desc, ref: 'דמה-' + (1000 + ki * 40 + mi * 4 + pi), notes: '' }]);
-      });
-    });
+    out.push(['kitchen', { id, name, color, type, manager, managerBday: bday, phone: '', staff, diners, emerg, wf: w, notes: '' }]);
   });
   const t = (id, title, kid, owner, type, pri, off, status, notes) => ['task', { id, title, kid, owner, type, pri, due: addDays(T, off), status, rem: 1, notes: notes || '', created: addDays(T, -10), updated: addDays(T, off < 0 ? -6 : -1), hist: [{ t: dm(addDays(T, -10)), text: 'נוצרה' }] }];
   out.push(t('t1','סקר כשירות מטבח','north','קצין תפעול','ביקורת','קריטית',-4,'בטיפול','לתאם עם מנהל המטבח'));
@@ -136,11 +122,11 @@ function seedData() {
   out.push(t('t6','עדכון מצבת אע״צ','center_branch','שלישות','כוח אדם','בינונית',8,'בטיפול'));
   out.push(t('t7','סיכום שנתי למפקד','','סהר','כללי','בינונית',10,'חדשה'));
   out.push(t('t8','הדרכת בטיחות מזון','south','מנהל מטבח','תפעולי','נמוכה',-10,'טופלה'));
-  const c = (id, kid, company, startOff, endOff, cost, status) => ['contract', { id, kid, company, num: '', start: addDays(T, startOff), end: addDays(T, endOff), cost, status, notes: '' }];
+  const c = (id, kid, company, startOff, endOff, cost, status) => ['contract', { id, kid, kitchenName: '', company, num: '', start: addDays(T, startOff), end: addDays(T, endOff), cost, costType: 'year', status, notes: '', costHist: [{ from: addDays(T, startOff), cost, type: 'year' }] }];
   out.push(c('c1','north','מזון פלוס בע״מ',-1066,29,1400000,'ממתין לחידוש'));
-  out.push(c('c2','center','קולינר שירותי הסעדה',-1049,46,2100000,'פעיל'));
+  { const x = c('c2','center','קולינר שירותי הסעדה',-1049,46,2100000,'פעיל'); x[1].costHist = [{ from: x[1].start, cost: 1900000, type: 'year' }, { from: addDays(T, -300), cost: 2100000, type: 'year', at: 'דמה' }]; out.push(x); }
   out.push(c('c3','south','טעם השדה',-669,61,900000,'פעיל'));
-  out.push(c('c4','center_branch','שף-ליין',-1007,87,1200000,'פעיל'));
+  { const x = c('c4','center_branch','שף-ליין',-1007,87,100000,'פעיל'); x[1].costType = 'month'; x[1].costHist[0].type = 'month'; out.push(x); }
   out.push(c('c5','jerusalem','מזון פלוס בע״מ',-445,284,1300000,'פעיל'));
   out.push(['equip', { id: 'q1', kid: 'south', kind: 'קירור', desc: 'מקרר חדר קירור לא מגיע לטמפרטורה', opened: addDays(T, -4), owner: 'אחזקה', due: addDays(T, -1), pri: 'קריטית', status: 'בטיפול', cost: 18000, notes: '' }]);
   out.push(['equip', { id: 'q2', kid: 'north', kind: 'מדיח כלים', desc: 'בקשה למדיח כלים תעשייתי חדש', opened: addDays(T, -12), owner: 'רכש', due: addDays(T, 20), pri: 'בינונית', status: 'ממתינה', cost: 38000, notes: '' }]);
@@ -156,18 +142,11 @@ function seedData() {
 const D = {
   kitchens() { return KITCHENS.map(([id, name, color]) => Object.assign({ type: 'מטבח מבשל', manager: '', managerBday: '', phone: '', staff: 0, diners: 0, emerg: 0, notes: '', wf: {}, budget: {} }, Store.get('kitchen', id) || {}, { id, name, color: (Store.get('kitchen', id) || {}).color || color })); },
   kitchen(id) { return this.kitchens().find(k => k.id === id) || null; },
-  kname(kid) { const k = KITCHENS.find(x => x[0] === kid); return k ? k[1] : (kid ? 'לא ידוע' : 'כללית'); },
+  kname(kid) { const k = KITCHENS.find(x => x[0] === kid); if (k) return k[1]; const u = kid && Store.get('unit', kid); return u ? u.name : (kid ? 'לא ידוע' : 'כללית'); },
   kcolor(kid) { const k = kid && D.kitchen(kid); return k ? k.color : C.mute; },
   taskStatus(t) { return (t.status !== 'טופלה' && t.status !== 'מבוטלת' && t.due && daysTo(t.due) < 0) ? 'באיחור' : t.status; },
   openTask(t) { return t.status !== 'טופלה' && t.status !== 'מבוטלת'; },
   tasks() { return Store.list('task').sort((a, b) => (a.due || '9').localeCompare(b.due || '9')); },
-  alloc(kid, ym) {
-    const o = Store.get('budget', kid + '_' + ym); const k = Store.get('kitchen', kid);
-    const b = o ? o : (k && k.budget) || {}; return { atal: +b.atal || 0, miluim: +b.miluim || 0, pikud: +b.pikud || 0, custom: !!o };
-  },
-  allocTotal(kid, ym) { const a = this.alloc(kid, ym); return a.atal + a.miluim + a.pikud; },
-  expenses(kid, ym) { return Store.list('expense').filter(e => (!kid || e.kid === kid) && (!ym || ymOf(e.date) === ym)).sort((a, b) => b.date.localeCompare(a.date)); },
-  spent(kid, ym, cat) { return this.expenses(kid, ym).filter(e => !cat || e.cat === cat).reduce((s, e) => s + (+e.amount || 0), 0); },
   wfGap(k) { return WF.reduce((s, [key]) => s + ((k.wf?.[key]?.std || 0) - (k.wf?.[key]?.act || 0)), 0); },
   wfTot(k, f) { return WF.reduce((s, [key]) => s + (k.wf?.[key]?.[f] || 0), 0); },
   gapColor(g) { const s = Store.settings(); return g >= s.wfRed ? C.red : g >= s.wfOrange ? C.orange : C.green; },
@@ -177,7 +156,6 @@ const D = {
     const status = c.status === 'בוטל' ? 'בוטל' : ended ? 'הסתיים' : c.status === 'ממתין לחידוש' ? 'ממתין לחידוש' : dl <= 90 ? 'לקראת סיום' : 'פעיל';
     return { dl, ended, status, color: ended ? C.gray : dl <= 30 ? C.red : dl <= 60 ? C.orange : dl <= 90 ? C.blue : C.green };
   },
-  monthsWithData() { const s = new Set(Store.list('expense').map(e => ymOf(e.date))); s.add(ymOf(today())); return [...s].sort(); },
   nextBirthday(mmdd) {
     if (!mmdd) return null; const T = today(); let iso = T.slice(0, 4) + '-' + mmdd;
     if (daysTo(iso) < 0) iso = (Number(T.slice(0, 4)) + 1) + '-' + mmdd; return iso;
@@ -195,16 +173,6 @@ function computeAlerts() {
     if (R.taskStale && t.updated && daysTo(t.updated) <= -S.staleDays) add('task-stale-' + t.id + '-' + t.updated, 'בינונית', 'משימות', 'משימה לא עודכנה ' + (-daysTo(t.updated)) + ' ימים', t.title, ['task', t.id]);
   });
   D.kitchens().forEach(k => {
-    const alloc = D.allocTotal(k.id, ym), sp = D.spent(k.id, ym), pct = alloc ? sp / alloc * 100 : 0;
-    if (R.budget && alloc) {
-      const lvl = [...S.budget].sort((a, b) => b - a).find(v => pct >= v);
-      if (lvl) add('budget-' + k.id + '-' + ym + '-' + lvl, lvl >= 100 ? 'קריטית' : 'גבוהה', 'תקציב', (pct > 100 ? 'חריגה תקציבית – ' : 'ניצול תקציב עבר ' + lvl + '% – ') + k.name, monthName(ym) + ' · ניצול ' + pct.toFixed(1) + '% · ' + kmoney(sp) + ' מתוך ' + kmoney(alloc), ['budget', ym]);
-      CATS.forEach(([cat, cn]) => { const a = D.alloc(k.id, ym)[cat], s = D.spent(k.id, ym, cat); if (a && s > a) add('budgetcat-' + k.id + '-' + ym + '-' + cat, 'קריטית', 'תקציב', 'חריגה ב' + cn + ' – ' + k.name, kmoney(s) + ' מתוך ' + kmoney(a) + ' (' + Math.round(s / a * 100) + '%)', ['budget', ym]); });
-    }
-    if (R.budgetAvg) {
-      const prev = [1, 2, 3].map(n => D.spent(k.id, addMonths(ym, -n))).filter(v => v > 0);
-      if (prev.length) { const avg = prev.reduce((s, v) => s + v, 0) / prev.length; if (sp > avg * (1 + S.avgPct / 100)) add('budgetavg-' + k.id + '-' + ym, 'בינונית', 'תקציב', 'הוצאות החודש מעל הממוצע – ' + k.name, kmoney(sp) + ' מול ממוצע ' + kmoney(avg), ['budget', ym]); }
-    }
     const g = D.wfGap(k);
     if (R.workforce && g >= S.wfOrange) add('wf-' + k.id + '-' + g, g >= S.wfRed ? 'גבוהה' : 'בינונית', 'כוח אדם', 'פער כוח אדם – ' + k.name, 'חסרים ' + g + ' מול התקן', ['kitchen', k.id, 'wf']);
     if (R.birthday && k.managerBday && k.manager) { const b = D.nextBirthday(k.managerBday), dl = daysTo(b); if (dl <= S.birthdayDays) add('bday-' + k.id + '-' + b, 'מידע', 'כוח אדם', (dl === 0 ? 'היום יום הולדת – ' : 'יום הולדת בעוד ' + dl + ' ימים – ') + k.manager, k.name + ' · ' + dm(b), ['kitchen', k.id, 'info']); }
